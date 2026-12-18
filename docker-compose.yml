@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: chunkbook-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chunkbook}
+      POSTGRES_USER: ${POSTGRES_USER:-chunkbook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chunkbook}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  postgres-data:

@@ -19,7 +19,10 @@ export const ConfirmDialog = ({
       if (dialog && !dialog.open) dialog.showModal();
     }}
     closedby="any" // 바깥을 눌러도 닫힌다
-    onCancel={onCancel}
+    onCancel={(event) => {
+      event.stopPropagation(); // 다른 <dialog> 안에서 열렸을 때 그 창까지 닫히지 않게
+      onCancel();
+    }}
     className="m-auto w-80 max-w-[calc(100%-48px)] rounded-field bg-field p-6 pb-3 text-foreground shadow-lg backdrop:bg-foreground/30"
   >
     <p>{message}</p>

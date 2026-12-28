@@ -5,6 +5,7 @@ import { GuestLayout } from '@/components/layout/GuestLayout';
 import { NavLayout } from '@/components/layout/NavLayout';
 import { PAGE_PATH } from '@/constants/paths';
 import { ErrorPage } from '@/pages/Error';
+import { ExpressionListPage } from '@/pages/ExpressionList';
 import { HomePage } from '@/pages/Home';
 import { LoginPage } from '@/pages/Login';
 import { NotFoundPage } from '@/pages/NotFound';
@@ -31,6 +32,7 @@ const navRoutes = {
         { path: PAGE_PATH.home, Component: HomePage },
         { path: PAGE_PATH.script.list, Component: ScriptListPage },
         { path: PAGE_PATH.script.detail(':id'), Component: ScriptDetailPage },
+        { path: PAGE_PATH.expression.list, Component: ExpressionListPage },
       ],
     },
   ],

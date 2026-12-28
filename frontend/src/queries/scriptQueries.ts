@@ -12,7 +12,7 @@ import {
   type SaveScriptReq,
   updateScriptApi,
 } from '@/apis/scriptApi';
-import { SCRIPT_QUERY_KEY } from './queryKeys';
+import { EXPRESSION_QUERY_KEY, SCRIPT_QUERY_KEY } from './queryKeys';
 
 export const useScripts = () =>
   useInfiniteQuery({
@@ -51,6 +51,8 @@ export const useSaveScript = (id?: number) => {
     onSuccess: (script) => {
       queryClient.setQueryData(SCRIPT_QUERY_KEY.detail(script.id), script);
       queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.lists });
+      // 표현 상세에 지문 제목이 나온다
+      queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
     },
     meta: { showsOwnError: true },
   });
@@ -64,6 +66,7 @@ export const useDeleteScript = () => {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: SCRIPT_QUERY_KEY.detail(id) });
       queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.lists });
+      queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
     },
   });
 };

@@ -6,7 +6,7 @@ type PageHeaderProps = {
   children?: ReactNode;
 };
 
-/** 메뉴에서 바로 가는 화면(홈, 지문)의 제목 줄. */
+/** 메뉴에서 바로 가는 화면의 제목 줄. */
 export const PageHeader = ({ title, children }: PageHeaderProps) => (
   <header className="flex h-18 items-center justify-between pt-2 lg:h-auto lg:pt-10 lg:pb-3">
     <h1 className="text-[25px] font-bold tracking-[-0.03em]">{title}</h1>

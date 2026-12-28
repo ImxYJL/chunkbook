@@ -214,3 +214,57 @@
 - 가입, 로그인, 로그아웃을 뺀 API는 로그인하지 않으면 `401`이다.
 - 남의 지문이나 표현 id로 조회, 수정, 삭제, 채점, 별 체크를 하면 `404`이고 데이터는 그대로다. 표현을 저장하면서 남의 `scriptId`를 넣어도 같다.
 - 목록, 오늘 복습, 카드 장수에 남의 것이 섞이지 않는다.
+
+## 고른 글자로 저장하기
+
+프론트의 `utils/pickText.ts`가 하는 일이다. 지문의 한 문단이 `So last weekend I finally sat down at the piano. I kept putting it off because work was crazy.`일 때다.
+
+| 고른 글자 | 저장할 표현 | 출처 문장 |
+| --- | --- | --- |
+| `putting it off` | `putting it off` | `I kept **putting it off** because work was crazy.` |
+| 앞뒤 공백까지 ` putting it off ` | 위와 같다 | 위와 같다 |
+| 단어 중간에서 시작하고 끝나는 `tting it o` | 위와 같다 | 위와 같다 |
+| 마침표까지 `crazy.` | `crazy` | `I kept putting it off because work was **crazy**.` |
+| 공백이나 마침표만 | 저장할 것이 없다 | |
+
+| 상황 | 기대 결과 |
+| --- | --- |
+| `putting it off`를 고르고 문장 저장을 누른다 | `I kept putting it off because work was crazy.`가 표현이고 출처 문장이다. `**`는 없다 |
+| 첫 문장의 끝 `piano.`이나 둘째 문장의 처음 `I kept`만 고른다 | 그 문장만 저장한다. 옆 문장은 들어가지 않는다 |
+| 두 문장에 걸쳐 `piano. I kept`를 고르고 문장 저장을 누른다 | 두 문장을 모두 저장한다 |
+| `I don't work part-time after 7pm.`에서 `don`, `time`, `pm`을 고른다 | `don't`, `part-time`, `7pm`이다. 작은따옴표, 붙임표, 숫자가 붙어 있으면 한 단어로 본다 |
+| `A: How was it?` 다음 줄이 `B: Pretty good.`일 때 `Pretty`를 고른다 | 문장은 `B: Pretty good.`이다. 줄이 바뀌면 문장이 끝난 것으로 본다 |
+| `putting it`과 `off` 사이에서 줄이 바뀐다 | 표현과 문장이 모두 한 줄이 된다 |
+| `I saw Dr. Kim today. He was nice.`에서 `saw`를 고른다 | 문장은 `I saw Dr. Kim today.`다. `Dr.`에서 끊지 않는다 |
+| 줄임말로 끝나는 `I live on Main St.`에서 `live`를 고른다 | 문장은 `I live on Main St.`다 |
+| 영어와 한국어의 문장 수가 같은 문단에서 둘째 문장을 고른다 | 둘째 한국어 문장이 해석으로 채워진다. 두 문장에 걸쳐 고르면 두 문장이 채워진다 |
+| 문장 수가 다르거나 한국어가 없다 | 해석을 비워 둔다. 짝이 맞는지 알 수 없으면 채우지 않는다 |
+
+## 저장한 표현을 본문에 표시하기
+
+프론트의 `utils/markExpressions.ts`가 하는 일이다. 기준은 `api.md`의 지문 보기에 있다.
+
+| 상황 | 기대 결과 |
+| --- | --- |
+| `I kept **putting it off** because work was crazy.`로 저장했다 | 그 문장의 `putting it off`만 누를 수 있다. 다른 문장에 있는 `putting it off`는 아니다 |
+| `Don't **put** it **off**.`로 저장했다 | `put`과 `off`만 누를 수 있다. 사이의 `it`은 아니다 |
+| `**`가 없는 문장으로 저장했다 | 문장 전체에 형광펜이 칠해진다 |
+| 본문에 `**`나 `==`가 있거나, 문장 중간에서 줄이 바뀐다 | 그래도 찾는다. 본문의 볼드와 형광펜도 그대로 보인다 |
+| 문장에 `(`, `?`, `$` 같은 기호가 있다 | 글자 그대로 찾는다 |
+| 같은 문장이 한 문단에 두 번, 다른 문단에 한 번 나온다 | 세 곳에 모두 표시한다 |
+| 한 표현을 이 지문의 두 문장에서 저장했다 | 두 문장에 모두 표시한다 |
+| 본문에서 이미 `==형광펜==`인 문장을 저장했다 | 형광펜 색이 바뀌지 않는다 |
+| 제목에 있는 문장을 저장했다 | 표시해도 제목이다 |
+| 본문을 고쳐서 그 문장이 없다 | 아무 표시도 하지 않는다 |
+| `lost track of time`과 그 안의 `track`을 따로 저장했다 | `track`을 누르면 `track`, 나머지를 누르면 `lost track of time`이다. 저장한 순서와 상관없다 |
+| 저장한 문장 안에 저장한 표현이 있다 | 문장에 형광펜이 칠해지고, 그 안의 표현도 누를 수 있다 |
+
+## 다음 복습 날짜 보여 주기
+
+프론트의 `utils/date.ts`가 하는 일이다. 한국 시간 12월 28일 밤 11시 50분에 본다. 보는 사람의 컴퓨터가 다른 나라 시간이어도 같다.
+
+| 다음 복습 | 보이는 글자 |
+| --- | --- |
+| 12월 28일 0시, 12월 20일 0시 | 오늘 |
+| 12월 29일 0시 | 내일 |
+| 12월 31일 0시 | 3일 뒤 |

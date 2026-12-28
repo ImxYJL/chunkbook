@@ -23,7 +23,7 @@ src/
 │   ├── common/     # Button, ConfirmDialog처럼 도메인을 모르는 UI
 │   ├── layout/     # 내비게이션, 페이지 틀
 │   ├── script/     # 여러 페이지가 쓰는 도메인 UI (지문 이모지 등)
-│   └── expression/ # (표현 상세 등)
+│   └── expression/ # 표현 상세, 저장하고 고치는 폼, 별 등
 ├── hooks/          # 여러 곳에서 쓰는 훅
 ├── store/          # zustand. 토스트처럼 여러 화면이 같이 쓰는 화면 상태
 ├── constants/      # 여러 파일이 쓰는 상수
@@ -42,6 +42,14 @@ src/
 - `NavLayout`: 메뉴가 항상 보인다. 모바일에서는 아래, PC에서는 왼쪽이다.
 - `FocusLayout`: 글쓰기처럼 한 가지 일에 집중하는 화면. 모바일에서는 메뉴를 숨겨 화면을 넓게 쓴다.
 - 둘 다 `AppLayout` 안에 있어서 로그인해야 볼 수 있다.
+
+## 표현 패널
+
+표현을 보고, 저장하고, 고치는 자리다. PC에서는 페이지의 오른쪽 칸이고 모바일에서는 아래에서 올라오는 창이다. 지문과 단어장이 같이 쓴다.
+
+- 페이지는 `<ExpressionPanel>`을 놓기만 한다. 안에 넣은 것은 PC에서 아무 표현도 열지 않았을 때 그 자리에 보인다.
+- 상세는 `<ExpressionLink id={31}>`로 열고, 새로 저장할 표현은 `useExpressionPanel`의 `openDraft(처음 값)`으로 연다.
+- 무엇이 열려 있는지는 `useState`가 아니라 주소(`?expr=31`)와 브라우저 기록에 있다. 뒤로 가기를 하면 페이지는 그대로 있고 패널만 닫힌다. 이유는 `decisions/frontend.md`에 있다.
 
 ## 어디에 둘지
 
@@ -66,6 +74,7 @@ src/
 - `staleTime`은 `queryClient` 기본값을 쓰고, 다른 값이 필요하면 이유를 적는다.
 - 다른 창에 갔다가 돌아오면 오래된 데이터를 다시 받는다. 라이브러리의 기본값이고, PC와 폰을 오가며 쓰기에 맞다. 글쓰기처럼 도중에 바뀌면 안 되는 화면은 `staleTime: Infinity`로 끈다.
 - 목록은 `useInfiniteQuery`로 받고 `select`에서 배열 하나로 펼친다. 화면은 몇 쪽인지 몰라도 된다.
+- 훅의 `onSuccess`에서 `invalidateQueries`의 promise를 돌려주면 다시 받을 때까지 저장 중으로 남는다. 폼이 닫혔는데 뒤의 목록이 예전 그대로인 순간이 없어야 할 때 쓴다(`expressionQueries.ts`의 `refreshLists`).
 
 ```ts
 // queries/scriptQueries.ts
@@ -110,6 +119,8 @@ export const useDeleteScript = () => {
 - 고친 것이 있으면 나가기 전에 묻는다(`useLeaveGuard`).
 - 저장을 누르면 화면이 바뀔 때까지 `<fieldset disabled>`로 폼을 막는다. 두 번 눌러도 한 번만 저장된다. 실패하면 풀리고 글은 그대로 남는다.
 
+표현 폼은 칸이 몇 개뿐이라 나가기 전에 묻지 않는다. 나머지 둘은 똑같이 지킨다(`ExpressionView`, `ExpressionForm`).
+
 ## TypeScript
 
 - `interface`보다 `type`을 쓴다. 확장이나 선언 병합이 꼭 필요할 때만 `interface`를 쓴다.
@@ -135,7 +146,7 @@ export const useDeleteScript = () => {
 
 - Tailwind를 쓰고, 조건부 클래스는 `cn`으로 합친다. variant는 `BUTTON_VARIANT`처럼 객체로 둔다.
 - 색은 `index.css`의 `@theme`에 있는 것만 쓴다. Tailwind의 기본 색은 꺼 두었다.
-- 모바일이 기본이고, PC(1024px 이상)에서 달라지는 것만 `lg:`로 쓴다.
+- 모바일이 기본이고, PC(1024px 이상)에서 달라지는 것만 `lg:`로 쓴다. 모양이 아니라 태그나 동작이 달라질 때만 `useIsDesktop`을 쓴다.
 - 이동은 `Link`, 동작은 `Button`이다. 버튼처럼 보이는 링크는 `<Link className={getButtonStyles('icon')}>`로 쓴다.
 - 아이콘은 `lucide-react`를 쓴다. 글자 없이 아이콘만 있으면 `aria-label`을 붙인다.
 

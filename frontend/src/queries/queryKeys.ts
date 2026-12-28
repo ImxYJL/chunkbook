@@ -1,4 +1,6 @@
 import type { ExpressionFilter } from '@/apis/expressionApi';
+import type { ReviewCardFilter } from '@/apis/reviewApi';
+import type { ExpressionType } from '@/types/expression';
 
 export const AUTH_QUERY_KEY = {
   me: ['auth', 'me'],
@@ -16,4 +18,10 @@ export const EXPRESSION_QUERY_KEY = {
   lists: ['expressions', 'list'],
   list: (filter: ExpressionFilter) => ['expressions', 'list', filter],
   detail: (id: number) => ['expressions', 'detail', id],
+} as const;
+
+export const REVIEW_QUERY_KEY = {
+  counts: ['reviews', 'count'],
+  count: (types: ExpressionType[]) => ['reviews', 'count', types],
+  cards: (filter: ReviewCardFilter) => ['reviews', 'cards', filter],
 } as const;

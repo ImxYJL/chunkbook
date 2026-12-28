@@ -13,6 +13,7 @@ import { useExpressionPanel } from '@/hooks/useExpressionPanel';
 import { useCheckExpressions, useExpressions } from '@/queries/expressionQueries';
 import { useScript, useScripts } from '@/queries/scriptQueries';
 import type { ExpressionType } from '@/types/expression';
+import { toggleItem } from '@/utils/array';
 import type { RowOptions } from './components/ExpressionRow';
 import { ExpressionSection } from './components/ExpressionSection';
 import { ViewToggle } from './components/ViewToggle';
@@ -106,11 +107,7 @@ export const ExpressionListPage = () => {
     setHiddenSide(hiddenSide === side ? null : side);
 
   const handleCheck = (id: number) =>
-    setCheckedIds((prev) =>
-      prev?.includes(id)
-        ? prev.filter((checkedId) => checkedId !== id)
-        : [...(prev ?? []), id],
-    );
+    setCheckedIds((prev) => toggleItem(prev ?? [], id));
 
   const handleAdd = () =>
     openDraft({

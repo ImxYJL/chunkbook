@@ -10,12 +10,15 @@ type BottomSheetProps = {
 export const BottomSheet = ({ label, onClose, children }: BottomSheetProps) => (
   <dialog
     ref={(dialog) => {
-      if (dialog && !dialog.open) dialog.showModal();
+      if (!dialog || dialog.open) return;
+      dialog.showModal();
+      dialog.focus(); // 그냥 두면 첫 버튼에 초점이 가서 열리자마자 테두리가 보인다
     }}
+    tabIndex={-1}
     aria-label={label}
     closedby="any" // 바깥을 눌러도 닫힌다
     onCancel={onClose}
-    className="mt-auto h-[76dvh] max-h-none w-full max-w-none overscroll-contain rounded-t-[14px] bg-background px-6 pt-2.5 pb-8 text-foreground backdrop:bg-foreground/38 has-[form]:h-dvh has-[form]:rounded-none has-[form]:py-0"
+    className="mt-auto h-[76dvh] max-h-none w-full max-w-none overscroll-contain rounded-t-[14px] bg-background px-6 pt-2.5 pb-8 text-foreground outline-none backdrop:bg-foreground/38 has-[form]:h-dvh has-[form]:rounded-none has-[form]:py-0"
   >
     {children}
   </dialog>

@@ -41,7 +41,8 @@ src/
 
 - `NavLayout`: 메뉴가 항상 보인다. 모바일에서는 아래, PC에서는 왼쪽이다.
 - `FocusLayout`: 글쓰기처럼 한 가지 일에 집중하는 화면. 모바일에서는 메뉴를 숨겨 화면을 넓게 쓴다.
-- 둘 다 `AppLayout` 안에 있어서 로그인해야 볼 수 있다.
+- 플래시카드(`CardPlay`)는 메뉴 없이 화면 전체를 쓰므로 틀 없이 `AppLayout` 바로 아래에 둔다.
+- 모두 `AppLayout` 안에 있어서 로그인해야 볼 수 있다.
 
 ## 표현 패널
 
@@ -64,6 +65,7 @@ src/
 
 - 서버 데이터는 TanStack Query에만 둔다. `useState`나 zustand로 복사하지 않는다. 수정 폼의 초깃값은 예외다.
 - 폼과 토글은 `useState`, 주소로 공유할 상태(`?expr=31`)는 URL, 여러 화면이 같이 쓰는 화면 상태만 zustand에 둔다.
+- 앞 화면에서 고른 것을 다음 화면이 이어서 쓰면 URL에 둔다. 카드 고르기에서 고른 것이 그렇다(`useCardOptions`).
 
 ## TanStack Query
 
@@ -71,8 +73,9 @@ src/
 - 쿼리 키는 `queryKeys.ts`에 모은다. 표현을 저장하면 지문 상세와 카드 장수도 바뀌어서 다른 도메인의 키도 자주 쓴다.
 - 훅의 `onSuccess`에는 캐시 갱신처럼 **어디서 불러도 필요한 일**만 둔다. 페이지 이동, 모달 닫기, 성공 토스트는 부르는 컴포넌트에서 `mutate(값, { onSuccess })`로 한다.
 - 실패 토스트는 `queryClient`의 `MutationCache`에서 한 번만 처리한다. 폼처럼 에러를 화면에 직접 보여 줄 때는 훅에 `meta: { showsOwnError: true }`를 넣어 토스트를 끈다.
+- 인터넷이 끊긴 채로 저장을 누르면 바로 실패를 알린다. 라이브러리의 기본값은 다시 이어질 때까지 조용히 기다리는 것이라, 버튼이 눌리지 않은 것처럼 보인다(`queryClient`의 `networkMode`).
 - `staleTime`은 `queryClient` 기본값을 쓰고, 다른 값이 필요하면 이유를 적는다.
-- 다른 창에 갔다가 돌아오면 오래된 데이터를 다시 받는다. 라이브러리의 기본값이고, PC와 폰을 오가며 쓰기에 맞다. 글쓰기처럼 도중에 바뀌면 안 되는 화면은 `staleTime: Infinity`로 끈다.
+- 다른 창에 갔다가 돌아오면 오래된 데이터를 다시 받는다. 라이브러리의 기본값이고, PC와 폰을 오가며 쓰기에 맞다. 글쓰기나 플래시카드처럼 도중에 바뀌면 안 되는 화면은 `staleTime: Infinity`로 끈다.
 - 목록은 `useInfiniteQuery`로 받고 `select`에서 배열 하나로 펼친다. 화면은 몇 쪽인지 몰라도 된다.
 - 훅의 `onSuccess`에서 `invalidateQueries`의 promise를 돌려주면 다시 받을 때까지 저장 중으로 남는다. 폼이 닫혔는데 뒤의 목록이 예전 그대로인 순간이 없어야 할 때 쓴다(`expressionQueries.ts`의 `refreshLists`).
 

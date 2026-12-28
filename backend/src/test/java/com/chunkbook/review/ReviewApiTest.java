@@ -297,7 +297,7 @@ class ReviewApiTest extends ApiTest {
 	}
 
 	@Test
-	@DisplayName("고른 종류만 준다")
+	@DisplayName("고른 종류만 준다. 하나도 고르지 않으면 아무것도 주지 않는다")
 	void types() {
 		TestBrowser browser = signup("me@example.com");
 		int script = createScript(browser, "피아노");
@@ -311,6 +311,7 @@ class ReviewApiTest extends ApiTest {
 			assertThat(cardsAt(browser, "?pool=" + pool)).as(pool).hasSize(4);
 			assertThat(cardsAt(browser, "?types=WORD,CHUNK&pool=" + pool)).as(pool)
 					.containsExactlyInAnyOrder("WORD", "CHUNK");
+			assertThat(cardsAt(browser, "?types=&pool=" + pool)).as(pool).isEmpty();
 		}
 	}
 
@@ -403,6 +404,7 @@ class ReviewApiTest extends ApiTest {
 
 		assertCounts(browser, "", 2, 3, 2);
 		assertCounts(browser, "?types=WORD", 1, 2, 1);
+		assertCounts(browser, "?types=", 0, 0, 0);
 		assertCounts(browser, "?minCheck=3", 2, 3, 1);
 	}
 

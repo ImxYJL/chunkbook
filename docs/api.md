@@ -227,7 +227,7 @@
 | --- | --- |
 | `scriptId` | 이 지문의 표현만 (예문이 이 지문에서 온 것도 포함) |
 | `withoutScript=true` | 연결된 지문이 하나도 없는 표현만. `scriptId`와 같이 쓰면 `400` |
-| `types` | 종류. 여러 개는 `types=WORD,CHUNK` |
+| `types` | 종류. 여러 개는 `types=WORD,CHUNK`. 빼면 전부이고, `types=`처럼 비우면 하나도 오지 않는다 |
 | `minCheck` | 별이 이 개수 이상인 것만 |
 | `cursor`, `limit` | 공통 규칙의 목록 |
 
@@ -340,7 +340,7 @@
 
 ### `GET /api/reviews/counts` → 200
 
-카드 고르기 화면의 장수다. `types`(없으면 전부)와 `minCheck`(기본 2)를 받는다.
+카드 고르기 화면의 장수다. `types`와 `minCheck`(기본 2)를 받는다.
 
 ```json
 { "today": 24, "all": 312, "marked": 41 }
@@ -355,7 +355,7 @@
 | `pool` | 필수. `TODAY` 복습할 때가 된 것, `ALL` 전체, `SCRIPT` 고른 지문, `MARKED` 별이 많은 것 |
 | `scriptIds` | `SCRIPT`일 때 필수. 예: `scriptIds=5,8` |
 | `minCheck` | `MARKED`일 때 별 개수. 기본 2 |
-| `types` | 카드에 넣을 종류. 없으면 전부 |
+| `types` | 카드에 넣을 종류. 빼면 전부이고, `types=`처럼 비우면 하나도 오지 않는다 |
 
 ```json
 {

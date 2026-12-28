@@ -39,7 +39,7 @@ public class ExpressionService {
 	private final ReviewLogRepository reviewLogRepository;
 	private final UserRepository userRepository;
 
-	/** cursor는 앞 쪽의 마지막 표현 id다. 첫 쪽이면 null이다. types가 비어 있으면 모든 종류를 준다. */
+	/** cursor는 앞 쪽의 마지막 표현 id다. 첫 쪽이면 null이다. types가 null이면 모든 종류를 준다. */
 	@Transactional(readOnly = true)
 	public PageResponse<ExpressionListItem> getExpressions(Long userId, Long scriptId, boolean withoutScript,
 			Set<ExpressionType> types, int minCheck, Long cursor, int limit) {

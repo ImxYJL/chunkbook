@@ -21,6 +21,10 @@ export const queryClient = new QueryClient({
       throwOnError: (error, query) =>
         query.state.data === undefined && getErrorCode(error) !== 'UNAUTHENTICATED',
     },
+    mutations: {
+      // 인터넷이 끊긴 채로 저장을 누르면, 다시 이어질 때까지 기다리지 않고 바로 실패를 알린다.
+      networkMode: 'always',
+    },
   },
   queryCache: new QueryCache({
     onError: (error, query) => {

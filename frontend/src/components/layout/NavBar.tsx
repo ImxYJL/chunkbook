@@ -1,4 +1,4 @@
-import { BookOpen, FileText, House } from 'lucide-react';
+import { BookOpen, FileText, GalleryVerticalEnd, House } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { PAGE_PATH } from '@/constants/paths';
 import { cn } from '@/lib/cn';
@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { path: PAGE_PATH.home, label: '홈', Icon: House },
   { path: PAGE_PATH.script.list, label: '지문', Icon: FileText },
   { path: PAGE_PATH.expression.list, label: '단어장', Icon: BookOpen },
+  { path: PAGE_PATH.card.start, label: '카드', Icon: GalleryVerticalEnd },
 ];
 
 type NavBarProps = {

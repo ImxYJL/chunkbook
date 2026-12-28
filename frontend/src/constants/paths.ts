@@ -12,6 +12,11 @@ export const PAGE_PATH = {
     list: '/expressions',
     listOfScript: (scriptId: number) => `/expressions?scriptId=${scriptId}`,
   },
+  card: {
+    start: '/cards',
+    scripts: '/cards/scripts',
+    play: '/cards/play',
+  },
 } as const;
 
 export const API_ENDPOINT = {
@@ -29,5 +34,10 @@ export const API_ENDPOINT = {
     list: '/expressions',
     detail: (id: number) => `/expressions/${id}`,
     checks: '/expressions/checks',
+  },
+  review: {
+    list: '/reviews',
+    counts: '/reviews/counts',
+    cards: '/reviews/cards',
   },
 } as const;

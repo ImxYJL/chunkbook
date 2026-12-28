@@ -30,6 +30,11 @@
   --color-marker-green: #c6dfce;
   --color-marker-pink: #e3cbda;
   --color-marker-blue: #c5d6ec;
+  --color-card-blue: #d0dcec;
+  --color-card-green: #d3e4d8;
+  --color-card-pink: #e8d7e1;
+  --color-card-yellow: #efe4c6;
+  --color-card-muted: #454e5b;
 
   --radius-field: 5px;
 }

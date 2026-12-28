@@ -27,6 +27,7 @@ class ExpressionListApiTest extends ApiTest {
 		createExpression(browser, "SENTENCE", "It all came back to me.");
 
 		assertThat(expressionsAt(browser, "?types=WORD,CHUNK")).containsExactly("get the hang of", "rusty");
+		assertThat(expressionsAt(browser, "?types=")).isEmpty();
 		assertThat(expressionsAt(browser, "")).hasSize(4);
 		browser.get("/api/expressions?types=IDIOM").expectStatus().isBadRequest();
 	}

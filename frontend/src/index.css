@@ -35,6 +35,10 @@
   --color-card-pink: #e8d7e1;
   --color-card-yellow: #efe4c6;
   --color-card-muted: #454e5b;
+  --color-grass-none: #dde2e8;
+  --color-grass-light: #b9cce4;
+  --color-grass-dark: #7f9fc8;
+  --color-bullet: #9db4d3;
 
   --radius-field: 5px;
 }

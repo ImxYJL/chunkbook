@@ -18,12 +18,13 @@ import {
 } from '@/apis/expressionApi';
 import {
   EXPRESSION_QUERY_KEY,
+  HOME_QUERY_KEY,
   REVIEW_QUERY_KEY,
   SCRIPT_QUERY_KEY,
 } from './queryKeys';
 
 /**
- * 단어장과 지문, 카드 장수를 다시 받는다.
+ * 단어장과 지문, 카드 장수, 홈을 다시 받는다.
  * 표현이 바뀌면 지문 본문의 표시와 지문 목록의 표현 개수도 바뀐다.
  * 돌려준 promise를 기다리면, 새 데이터를 받은 뒤에 폼이 닫힌다.
  */
@@ -32,6 +33,7 @@ const refreshLists = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.lists }),
     queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.all }),
     queryClient.invalidateQueries({ queryKey: REVIEW_QUERY_KEY.counts }),
+    queryClient.invalidateQueries({ queryKey: HOME_QUERY_KEY.all }),
   ]);
 
 export const useExpressions = (filter: ExpressionFilter) =>

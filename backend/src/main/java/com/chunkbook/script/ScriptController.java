@@ -30,9 +30,10 @@ public class ScriptController {
 
 	@GetMapping
 	public PageResponse<ScriptListItem> getScripts(@AuthenticationPrincipal LoginUser loginUser,
+			@RequestParam(required = false) Long tagId,
 			@RequestParam(required = false) Long cursor,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-		return scriptService.getScripts(loginUser.getId(), cursor, limit);
+		return scriptService.getScripts(loginUser.getId(), tagId, cursor, limit);
 	}
 
 	@PostMapping

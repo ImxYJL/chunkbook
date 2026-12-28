@@ -13,6 +13,7 @@
 | `GET /api/scripts/{id}` | 지문 보기 (이 지문의 표현 포함) |
 | `PUT /api/scripts/{id}` | 지문 수정 |
 | `DELETE /api/scripts/{id}` | 지문 삭제 |
+| `GET /api/tags` | 지문에 붙어 있는 태그 목록 |
 | `GET /api/expressions` | 단어장 목록 |
 | `POST /api/expressions` | 표현 저장 (이미 있으면 합치기) |
 | `GET /api/expressions/{id}` | 표현 상세 |
@@ -44,6 +45,7 @@
 | `title` | 200자 |
 | `emoji` | 20자 |
 | `bodyMd`, `translationKo` | 50,000자 |
+| `tags` | 10개, 하나에 50자 |
 | `textEn`, `meaningKo` | 500자 |
 | `sourceEn`, `sourceKo`, `examples[].en`, `examples[].ko` | 2,000자 |
 | `examples` | 20개 |
@@ -132,13 +134,16 @@
 
 ### `GET /api/scripts` → 200
 
-`items`의 모양이다. 목록에는 본문을 넣지 않는다.
+`tagId`를 넣으면 그 태그가 붙은 지문만 준다.
+
+`items`의 모양이다. 목록에는 본문을 넣지 않고, 태그는 이름만 넣는다.
 
 ```json
 {
   "id": 5,
   "title": "주말에 피아노 연습한 이야기",
   "emoji": "🎹",
+  "tagNames": ["피아노", "취미"],
   "expressionCount": 12,
   "createdAt": "2026-12-28T06:46:20Z"
 }
@@ -150,12 +155,15 @@
 {
   "title": "주말에 피아노 연습한 이야기",
   "emoji": "🎹",
+  "tags": ["피아노", "취미"],
   "bodyMd": "I kept **putting it off** because work was crazy.",
   "translationKo": "일이 너무 바빠서 계속 미뤘어."
 }
 ```
 
 - `title`과 `bodyMd`는 필수다.
+- `tags`는 태그 이름이다. 보낸 목록과 똑같이 맞추고, 처음 보는 이름이면 태그를 새로 만든다. 이어진 공백은 한 칸으로 바꾸고 빈 이름은 버린다.
+- 대소문자만 다르면 같은 태그로 본다. 이름은 방금 보낸 것으로 바뀌고, 이 태그가 붙은 다른 지문에서도 그렇게 보인다.
 - 응답은 `GET /api/scripts/{id}`와 같다.
 - 본문을 고쳐도 이미 저장한 표현은 바뀌거나 지워지지 않는다.
 
@@ -166,6 +174,7 @@
   "id": 5,
   "title": "주말에 피아노 연습한 이야기",
   "emoji": "🎹",
+  "tags": [{ "id": 3, "name": "피아노" }, { "id": 7, "name": "취미" }],
   "bodyMd": "I kept **putting it off** because work was crazy.",
   "translationKo": "일이 너무 바빠서 계속 미뤘어.",
   "expressions": [
@@ -185,11 +194,24 @@
 - **이 지문의 표현**은 출처 문장이나 예문이 이 지문에서 온 표현이다. `expressions`, 목록의 `expressionCount`, 단어장의 `scriptId`, 플래시카드의 `scriptIds`가 모두 이 기준을 쓴다.
 - `expressions`는 표현을 저장한 순서다. `sentences`는 그 표현의 문장 중에서 이 지문에서 온 것들이다.
 - 프론트는 `sentences`에서 `**`로 감싼 부분을 본문에서 찾아 표시한다. `**`가 없으면 문장 전체를 표시한다. 본문과 비교할 때는 `**`, `==` 같은 기호를 빼고, 줄바꿈과 이어진 공백은 한 칸으로 본다. 본문을 고쳐서 문장을 찾을 수 없으면 표시하지 않고 표현 목록에만 보여 준다. 글자 위치는 저장하지 않는다.
+- `tags`와 목록의 `tagNames`는 먼저 만든 태그부터 준다. 적은 순서는 저장하지 않는다.
 - 부를 때마다 "최근 본 시간"이 바뀐다. `updatedAt`은 그대로다.
 
 ### `DELETE /api/scripts/{id}` → 204
 
 이 지문의 표현과 예문은 지워지지 않고 지문 연결만 끊긴다.
+
+## 태그
+
+### `GET /api/tags` → 200
+
+```json
+{ "items": [{ "id": 3, "name": "피아노" }, { "id": 7, "name": "취미" }] }
+```
+
+- 지문 목록에서 골라 볼 태그다. 많이 붙은 것부터 주고, 같으면 먼저 만든 것부터 준다.
+- 어느 지문에도 붙어 있지 않은 태그는 빠진다.
+- 태그를 만들고 붙이고 떼는 것은 모두 지문을 저장할 때 한다.
 
 ## 표현
 
@@ -207,6 +229,7 @@
   "sourceEn": "I kept **putting it off** because work was crazy.",
   "sourceKo": "일이 너무 바빠서 계속 미뤘어.",
   "script": { "id": 5, "title": "주말에 피아노 연습한 이야기" },
+  "tags": [{ "id": 3, "name": "피아노" }, { "id": 7, "name": "취미" }],
   "examples": [
     { "id": 90, "en": "Stop **putting off** the dentist.", "ko": null }
   ],
@@ -219,6 +242,7 @@
 ```
 
 - `script`는 지문 없이 저장했거나 지문을 지웠으면 `null`이다.
+- `tags`는 `script`에 붙어 있는 태그다. 표현에는 태그를 따로 달지 않아서, 지문의 태그를 바꾸면 같이 바뀐다. `script`가 없으면 빈 배열이다.
 - `examples`는 추가한 순서다.
 - `**`는 문장 안에서 표현에 해당하는 부분이다. put off가 문장에서는 putting it off로 바뀌기 때문에 문장에 직접 표시해 둔다. `sourceEn`과 `examples[].en`에만 쓴다.
 
@@ -427,4 +451,4 @@
 
 ## 나중에 추가할 것
 
-태그, 마크다운으로 표현 자동 생성, 검색. 태그 테이블은 이미 있다. 필드나 URL을 더하는 것은 지금 약속을 깨지 않는다.
+마크다운으로 표현 자동 생성, 검색, 지문 없이 저장한 표현에 태그 달기. 마지막 것은 테이블(`expression_tag`)만 있다. 필드나 URL을 더하는 것은 지금 약속을 깨지 않는다.

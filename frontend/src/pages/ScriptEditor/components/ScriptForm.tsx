@@ -168,7 +168,7 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
 
       {script && isAskingDelete && (
         <ConfirmDialog
-          message="이 지문을 지울까요?"
+          message="이 지문을 지울까요? 저장한 표현은 단어장에 남아요."
           confirmLabel="삭제"
           onConfirm={() => handleDelete(script.id)}
           onCancel={() => setIsAskingDelete(false)}

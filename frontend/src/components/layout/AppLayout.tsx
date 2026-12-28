@@ -12,8 +12,9 @@ export const AppLayout = () => {
   return (
     <>
       <Outlet />
-      {/* 새 화면은 맨 위에서 시작하고, 뒤로 가면 보던 위치로 돌아간다 */}
-      <ScrollRestoration />
+      {/* 새 화면은 맨 위에서 시작하고, 뒤로 가면 보던 위치로 돌아간다.
+          표현 패널은 열기 전 화면과 위치를 같이 쓴다. 그래야 닫을 때 화면이 튀지 않는다. */}
+      <ScrollRestoration getKey={({ key, state }) => state?.pageKey ?? key} />
     </>
   );
 };

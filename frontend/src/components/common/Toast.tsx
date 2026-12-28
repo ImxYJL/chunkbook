@@ -7,8 +7,11 @@ export const Toast = () => {
 
   return (
     <p
+      key={message}
+      ref={(element) => element?.showPopover()}
+      popover="manual" // <dialog>가 떠 있어도 그 위에 보인다
       role="alert"
-      className="fixed bottom-20 left-1/2 w-max max-w-[calc(100%-48px)] -translate-x-1/2 rounded-field bg-field px-5 py-3 text-[15px] shadow-lg"
+      className="fixed inset-auto bottom-20 left-1/2 w-max max-w-[calc(100%-48px)] -translate-x-1/2 rounded-field bg-field px-5 py-3 text-[15px] text-foreground shadow-lg"
     >
       {message}
     </p>

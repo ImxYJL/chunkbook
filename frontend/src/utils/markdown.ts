@@ -19,6 +19,10 @@ const BLANK_LINES = /\n\s*\n/;
 
 const NO_MARKS: Marks = { isBold: false, highlightIndex: null };
 
+/** 기호를 뺀 글. */
+export const getPlainText = ({ segments }: TextBlock) =>
+  segments.map(({ text }) => text).join('');
+
 /**
  * 지문 본문을 문단으로 나누고, 문단을 볼드나 형광펜이 바뀌는 곳마다 조각낸다.
  * 한 문단의 조각을 이어 붙이면 기호를 뺀 글이 된다.

@@ -1,0 +1,107 @@
+# 프론트 코드 규칙
+
+버전과 Git 규칙은 `conventions.md`에 있다.
+
+## 폴더 구조
+
+```
+src/
+├── types/          # 도메인 타입 (Script, Expression)
+├── apis/           # API 요청 함수 + Req/Res 타입
+│   ├── scriptApi.ts
+│   └── expressionApi.ts
+├── queries/        # TanStack Query 훅. 도메인마다 파일 하나
+│   ├── queryKeys.ts
+│   ├── scriptQueries.ts
+│   └── expressionQueries.ts
+├── pages/          # 페이지. 그 페이지만 쓰는 컴포넌트와 훅은 안에 둔다
+│   └── ScriptDetail/
+│       ├── components/
+│       └── index.tsx
+├── components/
+│   ├── common/     # Button, Input처럼 도메인을 모르는 UI
+│   ├── layout/     # 내비게이션, 페이지 틀
+│   └── expression/ # 여러 페이지가 쓰는 도메인 UI (표현 상세 등)
+├── hooks/          # 여러 곳에서 쓰는 훅
+├── store/          # zustand. 토스트처럼 여러 화면이 같이 쓰는 화면 상태
+├── constants/      # 여러 파일이 쓰는 상수
+├── utils/          # 순수 함수
+└── lib/            # axios 인스턴스, queryClient, cn
+```
+
+- 의존 방향은 `pages → components → queries → apis → types`다. `components/`는 `pages/`를 import하지 않는다. 페이지 컴포넌트를 다른 곳에서도 쓰게 되면 `components/`로 옮긴다.
+- 컴포넌트는 `apis/`를 직접 부르지 않고 `queries/`의 훅을 쓴다.
+
+## 어디에 둘지
+
+처음에는 쓰는 파일 안에 두고, **다른 파일에서도 필요해지면** 옮긴다.
+
+- **상수:** 한 파일만 쓰면 그 파일 맨 위에 둔다(`TOAST_TIMER`, `BUTTON_VARIANT`). URL은 처음부터 `constants/paths.ts`의 `PAGE_PATH`, `API_ENDPOINT`에 모은다.
+- **유틸:** React를 모르는 순수 함수만 둔다. 한 컴포넌트만 쓰는 함수는 그 파일의 컴포넌트 밖에 둔다.
+- **훅:** 상태나 effect가 다른 로직과 얽혀 컴포넌트를 읽기 어려울 때 뺀다. 줄 수를 줄이려고 빼지 않는다.
+- 훅 안의 로직이 복잡하면 React를 모르는 함수로 한 번 더 빼고, 훅은 상태와 생명주기만 연결한다.
+
+## 상태
+
+- 서버 데이터는 TanStack Query에만 둔다. `useState`나 zustand로 복사하지 않는다. 수정 폼의 초깃값은 예외다.
+- 폼과 토글은 `useState`, 주소로 공유할 상태(`?expr=31`)는 URL, 여러 화면이 같이 쓰는 화면 상태만 zustand에 둔다.
+
+## TanStack Query
+
+- **파일은 도메인별로 합치고, 훅은 하는 일마다 나눈다.** 조회와 변경을 한 파일에 두면 무엇이 무엇을 무효화하는지 같이 보인다. 여러 mutation을 한 훅으로 묶어 돌려주지는 않는다.
+- 쿼리 키는 `queryKeys.ts`에 모은다. 표현을 저장하면 지문 상세와 카드 장수도 바뀌어서 다른 도메인의 키도 자주 쓴다.
+- 훅의 `onSuccess`에는 캐시 갱신처럼 **어디서 불러도 필요한 일**만 둔다. 페이지 이동, 모달 닫기, 성공 토스트는 부르는 컴포넌트에서 `mutate(값, { onSuccess })`로 한다.
+- 실패 토스트는 `queryClient`의 `MutationCache`에서 한 번만 처리한다. 다르게 보여 줄 때만 따로 쓴다.
+- `staleTime`은 `queryClient` 기본값을 쓰고, 다른 값이 필요하면 이유를 적는다.
+
+```ts
+// queries/scriptQueries.ts
+export const useScript = (id: number) =>
+  useQuery({
+    queryKey: SCRIPT_QUERY_KEY.detail(id),
+    queryFn: () => getScriptApi(id),
+  });
+
+export const useDeleteScript = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteScriptApi,
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: SCRIPT_QUERY_KEY.detail(id) });
+      queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.lists });
+      queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
+    },
+  });
+};
+```
+
+## TypeScript
+
+- `interface`보다 `type`을 쓴다. 확장이나 선언 병합이 꼭 필요할 때만 `interface`를 쓴다.
+- `any` 대신 `unknown`을 쓰고 타입을 좁힌다.
+- 정해진 값은 `as const` 객체로 두고 타입은 거기서 뽑는다: `keyof typeof BUTTON_VARIANT`.
+
+## 이름
+
+- 변수, 함수, 객체 키는 camelCase. 모듈 최상단의 고정 상수는 UPPER_SNAKE_CASE.
+- 배열은 `-s`(`scripts`), 배열을 그리는 컴포넌트는 `-List`(`ScriptList`).
+- `id`, `url`처럼 누구나 아는 것 말고는 줄여 쓰지 않는다. API 타입 접미사 `Req`, `Res`는 예외다(`GetScriptsRes`).
+- 배열 아이템 타입은 따로 구분할 때만 `-Item`을 붙인다. 이미 있는 타입으로 되면 새로 만들지 않는다.
+- boolean은 `is`, `has`로 시작한다. `disabled`, `checked`, `loading`처럼 HTML이나 React에서 쓰는 이름은 그대로 쓴다.
+- props로 받는 함수는 `onX`, 컴포넌트 안의 핸들러는 `handleX`. props 타입은 `ScriptListProps`처럼 컴포넌트 이름을 붙인다.
+- API 함수는 `getScriptApi`처럼 `Api`로 끝낸다.
+
+## React
+
+- 컴포넌트와 유틸은 화살표 함수로 쓰고, 컴포넌트는 named export로 내보낸다. `const`가 기본이고 재할당할 때만 `let`을 쓴다.
+- `useCallback`, `useMemo`는 비싼 계산, 다른 훅의 의존성, `React.memo` 컴포넌트의 props일 때만 쓴다.
+
+## 스타일
+
+- Tailwind를 쓰고, 조건부 클래스는 `cn`으로 합친다. variant는 `BUTTON_VARIANT`처럼 객체로 둔다.
+- 색은 CSS 변수로만 쓴다.
+
+## 주석
+
+- 코드만 봐서는 알 수 없는 이유, 복잡한 알고리즘, 여러 단계 작업에만 단다. 코드를 그대로 설명하지 않는다.

@@ -6,11 +6,10 @@ import com.chunkbook.script.ScriptSummary;
 public record ExpressionListItem(Long id, ExpressionType type, String textEn, String meaningKo, int checkCount,
 		ScriptSummary script) {
 
-	/** 목록 쿼리가 쓰는 생성자. 연결된 지문이 없으면 scriptId가 null이다. */
+	/** 목록 쿼리가 쓰는 생성자. */
 	public ExpressionListItem(Long id, ExpressionType type, String textEn, String meaningKo, int checkCount,
 			Long scriptId, String scriptTitle) {
-		this(id, type, textEn, meaningKo, checkCount,
-				scriptId == null ? null : new ScriptSummary(scriptId, scriptTitle));
+		this(id, type, textEn, meaningKo, checkCount, ScriptSummary.of(scriptId, scriptTitle));
 	}
 
 }

@@ -1,13 +1,16 @@
 package com.chunkbook.expression;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.chunkbook.common.TextUtils;
+import com.chunkbook.review.ReviewResult;
 import com.chunkbook.script.Script;
 import com.chunkbook.user.User;
 
@@ -33,6 +36,13 @@ import lombok.NoArgsConstructor;
 public class Expression {
 
 	static final int MAX_EXAMPLES = 20;
+
+	private static final int MAX_LEVEL = 5;
+
+	/** 레벨이 이만큼이면 며칠 뒤에 다시 볼지. */
+	private static final Map<Integer, Integer> DAYS_UNTIL_REVIEW = Map.of(1, 1, 2, 3, 3, 7, 4, 14, 5, 30);
+
+	private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -103,6 +113,33 @@ public class Expression {
 
 	public void changeCheckCount(int checkCount) {
 		this.checkCount = checkCount;
+	}
+
+	/** 플래시카드에서 넘긴 카드를 채점한다. 규칙은 docs/api.md의 "POST /api/reviews" 표에 있다. */
+	public void review(ReviewResult result, Instant now) {
+		switch (result) {
+			case KNOWN -> {
+				// 때가 안 된 카드는 맞혀도 그대로 둔다. 올리면 하루에 네 번 넘기는 것만으로 레벨 5가 된다.
+				if (!nextReviewAt.isAfter(now)) {
+					changeLevel(Math.min(level + 1, MAX_LEVEL), now);
+				}
+			}
+			case PASS -> nextReviewAt = daysLater(1, now);
+			case UNKNOWN -> {
+				changeLevel(1, now);
+				checkCount++;
+			}
+		}
+	}
+
+	private void changeLevel(int level, Instant now) {
+		this.level = level;
+		this.nextReviewAt = daysLater(DAYS_UNTIL_REVIEW.get(level), now);
+	}
+
+	/** 며칠 뒤의 0시. 밤에 외운 카드도 그날 아침부터 나오게 시간은 버린다. */
+	private static Instant daysLater(int days, Instant now) {
+		return now.atZone(KOREA).toLocalDate().plusDays(days).atStartOfDay(KOREA).toInstant();
 	}
 
 	/**

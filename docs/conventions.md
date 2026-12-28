@@ -27,6 +27,7 @@
 - 내 데이터를 찾을 때는 항상 유저 조건을 같이 건다: `findByIdAndUserId`. 없으면 404.
 - 표현을 바꾸는 Service 메서드(저장, 수정, 삭제, 별 체크, 채점)는 맨 앞에서 `userRepository.findWithLockById(userId)`로 유저 행을 잠근다. 같은 유저의 요청이 겹쳐도 차례대로 처리된다. 이유는 `decisions/domain.md`에 있다.
 - 목록은 Repository에서 `limit + 1`개를 읽어 `PageResponse.of`로 만든다.
+- "오늘"이나 "내일"이 들어가는 규칙은 지금 시간을 파라미터로 받는다. Controller가 `Instant.now()`를 넣는다(`ReviewService`). 안에서 직접 구하면 테스트에서 시간을 바꿀 수 없다.
 - 테이블은 Flyway로만 바꾼다. main에 들어간 마이그레이션 파일은 고치지 않고 새 파일을 만든다.
 - 규칙이 있는 코드(합치기, 채점)에는 테스트를 쓴다. 기대값과 쓰는 방법은 `test-checklist.md`에 있다. 테스트 이름은 `@DisplayName`에 한국어로 적는다.
 

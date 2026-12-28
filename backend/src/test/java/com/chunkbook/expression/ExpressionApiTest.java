@@ -311,7 +311,7 @@ class ExpressionApiTest extends ApiTest {
 	void delete() {
 		TestBrowser browser = signup("me@example.com");
 		int id = saveWithExample(browser, "put off", "Stop **putting off** the dentist.");
-		addFlashcardLog(id);
+		answerUnknown(browser, id);
 
 		browser.delete("/api/expressions/" + id).expectStatus().isNoContent();
 
@@ -658,8 +658,7 @@ class ExpressionApiTest extends ApiTest {
 				""".formatted(id);
 		browser.post("/api/expressions/checks", json).expectStatus().isOk();
 		browser.post("/api/expressions/checks", json).expectStatus().isOk();
-		addFlashcardLog(id);
-		jdbc.update("update expression set check_count = 3");
+		answerUnknown(browser, id);
 		return id;
 	}
 
@@ -677,15 +676,14 @@ class ExpressionApiTest extends ApiTest {
 		assertThat(read(updated, "$.checkCount")).isEqualTo(checkCount);
 	}
 
-	/** 플래시카드 API가 아직 없어서 DB에 직접 넣는다. */
-	private void addFlashcardLog(int expressionId) {
-		jdbc.update("""
-				insert into review_log (user_id, expression_id, result, source)
-				select user_id, id, 'UNKNOWN', 'FLASHCARD' from expression where id = ?
-				""", expressionId);
+	/** 플래시카드에서 모르겠다를 누른다. */
+	private void answerUnknown(TestBrowser browser, int id) {
+		browser.post("/api/reviews", """
+				{ "expressionId": %d, "result": "UNKNOWN" }
+				""".formatted(id)).expectStatus().isOk();
 	}
 
-	/** 표현이 하나만 있을 때 쓴다. 레벨을 올리는 API가 아직 없어서 DB를 직접 고친다. */
+	/** 표현이 하나만 있을 때 쓴다. 플래시카드로 레벨 3이 되려면 며칠이 걸려서 DB를 직접 고친다. */
 	private void setReviewState(int level, int checkCount, String nextReviewAt) {
 		int rows = jdbc.update("update expression set level = ?, check_count = ?, next_review_at = ?",
 				level, checkCount, Timestamp.from(Instant.parse(nextReviewAt)));

@@ -42,12 +42,12 @@ public class ReviewLog {
 
 	private Instant reviewedAt;
 
-	public ReviewLog(Expression expression, ReviewResult result, ReviewSource source) {
+	public ReviewLog(Expression expression, ReviewResult result, ReviewSource source, Instant reviewedAt) {
 		this.user = expression.getUser();
 		this.expression = expression;
 		this.result = result;
 		this.source = source;
-		this.reviewedAt = Instant.now();
+		this.reviewedAt = reviewedAt;
 	}
 
 }

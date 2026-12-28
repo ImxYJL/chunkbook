@@ -1,0 +1,388 @@
+# API 약속
+
+프론트와 백엔드가 지킬 약속이다. 백엔드 코드를 갈아 끼워도 이 문서대로 동작하면 프론트는 고치지 않는다. 약속을 바꿀 때는 이 문서부터 고친다.
+
+| 메서드와 URL | 하는 일 |
+| --- | --- |
+| `POST /api/auth/signup` | 가입하고 바로 로그인 |
+| `POST /api/auth/login` | 로그인 |
+| `POST /api/auth/logout` | 로그아웃 |
+| `GET /api/auth/me` | 지금 로그인한 유저 |
+| `GET /api/scripts` | 지문 목록 |
+| `POST /api/scripts` | 지문 만들기 |
+| `GET /api/scripts/{id}` | 지문 보기 (이 지문의 표현 포함) |
+| `PUT /api/scripts/{id}` | 지문 수정 |
+| `DELETE /api/scripts/{id}` | 지문 삭제 |
+| `GET /api/expressions` | 단어장 목록 |
+| `POST /api/expressions` | 표현 저장 (이미 있으면 합치기) |
+| `GET /api/expressions/{id}` | 표현 상세 |
+| `PUT /api/expressions/{id}` | 표현 수정 |
+| `DELETE /api/expressions/{id}` | 표현 삭제 |
+| `POST /api/expressions/checks` | 별 체크 (여러 개 한 번에) |
+| `GET /api/reviews/counts` | 카드 고르기 화면의 장수 |
+| `GET /api/reviews/cards` | 플래시카드로 볼 카드 |
+| `POST /api/reviews` | 카드 한 장 채점 |
+
+## 공통 규칙
+
+- 요청과 응답은 JSON이고 필드 이름은 camelCase다.
+- 시간은 UTC ISO 8601 문자열이다. 예: `"2026-12-28T06:46:20Z"`. "오늘"과 "내일"은 한국 시간(Asia/Seoul)으로 계산한다.
+- 값이 없으면 필드를 빼지 않고 `null`로 준다.
+- 문자열은 앞뒤 공백을 지우고 저장한다. 빈 문자열은 `null`과 같다. 지문 본문과 비밀번호는 받은 그대로 쓴다.
+- `PUT`은 화면의 수정 폼 전체를 보낸다. 빠진 필드는 `null`로 본다.
+- 내 것이 아닌 id를 URL이나 요청 본문에 넣으면 `404`다. 목록을 거르는 쿼리에 넣으면 결과가 비어 있을 뿐이다.
+
+### 길이 제한
+
+넘으면 `400`이다. 제한이 없으면 누구나 아주 큰 데이터를 보낼 수 있고, DB 컬럼이나 인덱스 한계에 걸리면 `500`이 난다.
+
+| 필드 | 최대 |
+| --- | --- |
+| `name` | 50자 |
+| `email` | 100자 |
+| `title` | 200자 |
+| `emoji` | 20자 |
+| `bodyMd`, `translationKo` | 50,000자 |
+| `textEn`, `meaningKo` | 500자 |
+| `sourceEn`, `sourceKo`, `examples[].en`, `examples[].ko` | 2,000자 |
+| `examples` | 20개 |
+| `expressionIds`, `scriptIds` | 100개 |
+
+### 로그인 상태
+
+세션 쿠키를 쓴다. 쿠키는 브라우저가 알아서 보내므로 프론트가 토큰을 저장하지 않고, JavaScript로 읽을 수도 없다. 로그인은 30일 동안 유지되고, 서버를 다시 켜도 풀리지 않는다. 가입과 로그인을 뺀 모든 API는 로그인하지 않으면 `401`이다.
+
+쿠키 방식은 CSRF 방어가 필요하다. 서버가 `XSRF-TOKEN` 쿠키를 주면, 프론트는 `POST`, `PUT`, `DELETE`를 보낼 때 그 값을 `X-XSRF-TOKEN` 헤더에 넣는다. axios는 이 이름을 기본으로 알고 있어서 따로 할 일이 없다. 앱을 켤 때 `GET /api/auth/me`를 먼저 부르면 로그인 전이라 `401`이 와도 이 쿠키를 받는다.
+
+### 목록
+
+`cursor`와 `limit`(기본 20, 최대 100)을 받는다. 최근에 만든 것부터 준다. 다음 쪽은 받은 `nextCursor`를 그대로 `cursor`에 넣어 부르고, `null`이면 끝이다.
+
+```json
+{ "items": [], "nextCursor": "120" }
+```
+
+### 에러
+
+```json
+{
+  "code": "INVALID_INPUT",
+  "message": "입력한 값을 확인해 주세요.",
+  "fieldErrors": [{ "field": "title", "message": "제목을 입력해 주세요." }]
+}
+```
+
+프론트는 `code`로 분기하고, `message`는 화면에 그대로 보여 줘도 된다. `fieldErrors`는 `INVALID_INPUT`이 아니면 빈 배열이다.
+
+| 상태 | code | 언제 |
+| --- | --- | --- |
+| 400 | `INVALID_INPUT` | 필수값이 없거나 형식이 틀림 |
+| 401 | `UNAUTHENTICATED` | 로그인하지 않음 |
+| 401 | `LOGIN_FAILED` | 이메일이나 비밀번호가 틀림. 어느 쪽인지는 알려 주지 않는다 |
+| 403 | `FORBIDDEN` | CSRF 토큰이 없거나 틀림 |
+| 404 | `NOT_FOUND` | 없거나 **남의 것**. 남의 데이터가 있다는 사실도 알려 주지 않는다 |
+| 409 | `EMAIL_TAKEN` | 이미 가입한 이메일 |
+| 409 | `EXPRESSION_DUPLICATED` | 수정한 영어가 내 다른 표현과 같음 |
+| 500 | `INTERNAL_ERROR` | 예상하지 못한 서버 오류. 자세한 내용은 서버 로그에만 남긴다 |
+
+### 정해진 값
+
+| 이름 | 값 |
+| --- | --- |
+| `type` | `WORD` 단어, `PHRASAL_VERB` 구동사, `CHUNK` 청크, `SENTENCE` 문장 |
+| `phrasalKind` | `LOGICAL` 논리형, `IDIOMATIC` 통짜형. `type`이 `PHRASAL_VERB`일 때만 보낼 수 있고, 안 정했으면 `null` |
+| `result` | `UNKNOWN` 모르겠다, `PASS` 패스, `KNOWN` 암기함 |
+
+## 로그인
+
+### `POST /api/auth/signup` → 201
+
+```json
+{ "name": "예진", "email": "me@example.com", "password": "8자 이상" }
+```
+
+- 이메일은 소문자로 바꿔 저장한다. 로그인할 때도 똑같이 바꿔서 찾는다.
+- 비밀번호는 8자 이상, UTF-8로 72바이트 이하다(BCrypt가 받을 수 있는 최대 길이).
+- 응답은 `me`와 같고, 바로 로그인된 상태가 된다.
+
+### `POST /api/auth/login` → 200
+
+```json
+{ "email": "me@example.com", "password": "..." }
+```
+
+응답은 `me`와 같다.
+
+### `POST /api/auth/logout` → 204
+
+### `GET /api/auth/me` → 200
+
+```json
+{ "id": 1, "email": "me@example.com", "name": "예진" }
+```
+
+## 지문
+
+### `GET /api/scripts` → 200
+
+`items`의 모양이다. 목록에는 본문을 넣지 않는다.
+
+```json
+{
+  "id": 5,
+  "title": "주말에 피아노 연습한 이야기",
+  "emoji": "🎹",
+  "expressionCount": 12,
+  "createdAt": "2026-12-28T06:46:20Z"
+}
+```
+
+### `POST /api/scripts` → 201, `PUT /api/scripts/{id}` → 200
+
+```json
+{
+  "title": "주말에 피아노 연습한 이야기",
+  "emoji": "🎹",
+  "bodyMd": "I kept **putting it off** because work was crazy.",
+  "translationKo": "일이 너무 바빠서 계속 미뤘어."
+}
+```
+
+- `title`과 `bodyMd`는 필수다.
+- 응답은 `GET /api/scripts/{id}`와 같다.
+- 본문을 고쳐도 이미 저장한 표현은 바뀌거나 지워지지 않는다.
+
+### `GET /api/scripts/{id}` → 200
+
+```json
+{
+  "id": 5,
+  "title": "주말에 피아노 연습한 이야기",
+  "emoji": "🎹",
+  "bodyMd": "I kept **putting it off** because work was crazy.",
+  "translationKo": "일이 너무 바빠서 계속 미뤘어.",
+  "expressions": [
+    {
+      "id": 31,
+      "type": "PHRASAL_VERB",
+      "textEn": "put off",
+      "meaningKo": "미루다",
+      "sourceEn": "I kept **putting it off** because work was crazy."
+    }
+  ],
+  "createdAt": "2026-12-28T06:46:20Z",
+  "updatedAt": "2026-12-28T06:46:20Z"
+}
+```
+
+- 프론트는 `sourceEn`에서 `**`로 감싼 부분을 본문에서 찾아 표시한다. 글자 위치는 저장하지 않는다.
+- 부를 때마다 "최근 본 시간"이 바뀐다. `updatedAt`은 그대로다.
+
+### `DELETE /api/scripts/{id}` → 204
+
+이 지문의 표현은 지워지지 않고 출처 연결만 끊긴다.
+
+## 표현
+
+### 표현 상세 모양
+
+상세, 저장, 수정이 모두 이 모양을 쓴다.
+
+```json
+{
+  "id": 31,
+  "type": "PHRASAL_VERB",
+  "phrasalKind": "IDIOMATIC",
+  "textEn": "put off",
+  "meaningKo": "미루다",
+  "sourceEn": "I kept **putting it off** because work was crazy.",
+  "sourceKo": "일이 너무 바빠서 계속 미뤘어.",
+  "script": { "id": 5, "title": "주말에 피아노 연습한 이야기" },
+  "examples": [
+    { "id": 90, "en": "Stop **putting off** the dentist.", "ko": null }
+  ],
+  "checkCount": 3,
+  "level": 1,
+  "nextReviewAt": "2026-12-28T15:00:00Z",
+  "createdAt": "2026-12-28T06:46:20Z",
+  "updatedAt": "2026-12-28T06:46:20Z"
+}
+```
+
+- `script`는 지문 없이 저장했거나 지문을 지웠으면 `null`이다.
+- `**`는 문장 안에서 표현에 해당하는 부분이다. put off가 문장에서는 putting it off로 바뀌기 때문에 문장에 직접 표시해 둔다. `sourceEn`과 `examples[].en`에만 쓴다.
+
+### `GET /api/expressions` → 200
+
+| 쿼리 | 뜻 |
+| --- | --- |
+| `scriptId` | 이 지문의 표현만 |
+| `withoutScript=true` | 지문이 없는 표현만. `scriptId`와 같이 쓰면 `400` |
+| `types` | 종류. 여러 개는 `types=WORD,CHUNK` |
+| `minCheck` | 별이 이 개수 이상인 것만 |
+| `cursor`, `limit` | 공통 규칙의 목록 |
+
+`items`의 모양이다.
+
+```json
+{
+  "id": 31,
+  "type": "PHRASAL_VERB",
+  "textEn": "put off",
+  "meaningKo": "미루다",
+  "checkCount": 3,
+  "script": { "id": 5, "title": "주말에 피아노 연습한 이야기" }
+}
+```
+
+지문별로 묶인 단어장은 `GET /api/scripts`로 지문을 받은 뒤 `scriptId`를 넣어 하나씩 부른다.
+
+### `POST /api/expressions` → 201 또는 200
+
+지문에서 드래그한 표현과 직접 추가한 표현을 모두 이걸로 저장한다.
+
+```json
+{
+  "type": "PHRASAL_VERB",
+  "phrasalKind": null,
+  "textEn": "put off",
+  "meaningKo": "미루다",
+  "scriptId": 5,
+  "sourceEn": "I kept **putting it off** because work was crazy.",
+  "sourceKo": null,
+  "examples": []
+}
+```
+
+- `type`, `textEn`, `meaningKo`는 필수다.
+- `textEn` 안의 줄바꿈과 이어진 공백은 한 칸으로 바꾼다. 지문에서 두 줄에 걸쳐 드래그해도 같은 표현으로 알아본다.
+- `sourceEn`이나 `examples` 중 하나에는 영어 문장이 있어야 한다.
+- `scriptId`를 보내면 `sourceEn`도 필수다.
+
+응답이다. 새로 만들면 `201`에 `merged: false`, 이미 있는 표현에 합쳤으면 `200`에 `merged: true`다.
+
+```json
+{ "merged": false, "expression": { "id": 31, "textEn": "put off" } }
+```
+
+`expression`은 위의 상세 모양 전체다.
+
+**합치는 규칙**
+
+1. 대소문자와 앞뒤 공백을 무시하고 `textEn`이 같으면 같은 표현이다.
+2. 기존 뜻, 종류, 레벨, 별은 바꾸지 않는다.
+3. 기존 표현에 출처 문장이 없으면 새 `sourceEn`, `sourceKo`, `scriptId`를 출처로 채운다. 있으면 새 출처 문장을 예문에 추가한다.
+4. 출처나 예문에 이미 있는 영어 문장은 다시 추가하지 않는다.
+
+그래서 두 번째 지문에서 저장한 표현은 첫 번째 지문의 표현으로 남고, 두 번째 지문의 `expressions`에는 나오지 않는다.
+
+### `GET /api/expressions/{id}` → 200
+
+### `PUT /api/expressions/{id}` → 200
+
+```json
+{
+  "type": "PHRASAL_VERB",
+  "phrasalKind": "IDIOMATIC",
+  "textEn": "put off",
+  "meaningKo": "미루다",
+  "sourceEn": "I kept **putting it off** because work was crazy.",
+  "sourceKo": "일이 너무 바빠서 계속 미뤘어.",
+  "checkCount": 2,
+  "examples": [
+    { "id": 90, "en": "Stop **putting off** the dentist.", "ko": null },
+    { "id": null, "en": "Don't **put** it **off**.", "ko": null }
+  ]
+}
+```
+
+- 출처 문장이 있던 표현은 `sourceEn`을 비울 수 없다(`400`). 고칠 수는 있다.
+- `examples`는 전체 목록이다. `id`가 있으면 수정, `null`이면 추가, 목록에서 빠진 예문은 삭제한다. 이 표현의 예문이 아닌 `id`를 보내면 `404`다.
+- `checkCount`는 0 이상의 숫자로 직접 고친다. 복습 기록은 그대로 둔다.
+- 레벨과 다음 복습일은 여기서 바꿀 수 없다.
+
+### `DELETE /api/expressions/{id}` → 204
+
+예문도 같이 지워진다. 복습 기록은 남는다.
+
+### `POST /api/expressions/checks` → 200
+
+단어장의 별 체크다. 고른 표현의 별을 하나씩 올린다.
+
+```json
+{ "expressionIds": [31, 32] }
+```
+
+```json
+{ "items": [{ "id": 31, "checkCount": 4 }, { "id": 32, "checkCount": 1 }] }
+```
+
+- 하나라도 없거나 남의 것이면 `404`이고 아무것도 바꾸지 않는다.
+- 레벨, 다음 복습일, 잔디에는 영향이 없다.
+
+## 복습
+
+### `GET /api/reviews/counts` → 200
+
+카드 고르기 화면의 장수다. `types`와 `minCheck`(기본 2)를 받는다.
+
+```json
+{ "today": 24, "all": 312, "marked": 41 }
+```
+
+### `GET /api/reviews/cards` → 200
+
+| 쿼리 | 뜻 |
+| --- | --- |
+| `pool` | 필수. `TODAY` 복습할 때가 된 것, `ALL` 전체, `SCRIPT` 고른 지문, `MARKED` 별이 많은 것 |
+| `scriptIds` | `SCRIPT`일 때 필수. 예: `scriptIds=5,8` |
+| `minCheck` | `MARKED`일 때 별 개수. 기본 2 |
+| `types` | 카드에 넣을 종류. 없으면 전부 |
+
+```json
+{
+  "items": [
+    {
+      "id": 31,
+      "type": "PHRASAL_VERB",
+      "textEn": "put off",
+      "meaningKo": "미루다",
+      "sentenceEn": "I kept **putting it off** because work was crazy.",
+      "sentenceKo": null,
+      "script": { "id": 5, "title": "주말에 피아노 연습한 이야기" }
+    }
+  ]
+}
+```
+
+- 서버가 섞어서 한 번에 준다. 쪽을 나누지 않고 최대 500장이다.
+- `sentenceEn`은 출처 문장이고, 출처가 없으면 첫 번째 예문이다.
+
+### `POST /api/reviews` → 200
+
+카드 한 장을 넘길 때마다 부른다. 중간에 그만둬도 넘긴 카드까지는 저장된다.
+
+```json
+{ "expressionId": 31, "result": "KNOWN" }
+```
+
+```json
+{ "expressionId": 31, "level": 2, "nextReviewAt": "2026-12-30T15:00:00Z", "checkCount": 3 }
+```
+
+| 결과 | 레벨 | 별 | 다음 복습 |
+| --- | --- | --- | --- |
+| `KNOWN` | +1 (최대 5) | 그대로 | 새 레벨의 간격 뒤 |
+| `PASS` | 그대로 | 그대로 | 내일 |
+| `UNKNOWN` | 1로 | +1 | 내일 |
+
+| 레벨 | 1 | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- | --- |
+| 간격 | 1일 | 3일 | 7일 | 14일 | 30일 |
+
+- 다음 복습일은 그날 한국 시간 0시다. 밤에 외운 카드도 다음 날 아침부터 나온다.
+- 어느 `pool`에서 넘겼든 규칙은 같다.
+
+## 나중에 추가할 것
+
+태그, 홈(잔디와 오늘의 표현), 마크다운으로 표현 자동 생성, 검색. 태그 테이블은 이미 있다. 필드나 URL을 더하는 것은 지금 약속을 깨지 않는다.

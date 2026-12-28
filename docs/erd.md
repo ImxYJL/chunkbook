@@ -1,0 +1,112 @@
+# ERD v1
+
+2026-12-22 확정. 실제 테이블은 `backend/src/main/resources/db/migration`의 SQL이 만든다. 구조를 바꿀 때는 새 마이그레이션 파일과 이 문서를 같이 고친다.
+
+```mermaid
+erDiagram
+    users ||--o{ script : "작성"
+    users ||--o{ expression : "소유"
+    users ||--o{ tag : "소유"
+    script |o--o{ expression : "출처 (지문 삭제 시 SET NULL)"
+    expression ||--o{ example : "예문 (CASCADE)"
+    expression |o--o{ review_log : "기록 (표현 삭제 시 SET NULL, 잔디 보존)"
+    script ||--o{ script_tag : ""
+    tag ||--o{ script_tag : ""
+    expression ||--o{ expression_tag : ""
+    tag ||--o{ expression_tag : ""
+
+    users {
+        bigint id PK
+        varchar email UK "not null, 소문자 저장"
+        varchar password_hash "not null"
+        varchar name "nullable"
+        varchar role "not null, default USER"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
+    script {
+        bigint id PK
+        bigint user_id FK "not null"
+        varchar title "not null"
+        varchar emoji "nullable"
+        text body_md "not null"
+        text translation_ko "nullable"
+        timestamptz last_viewed_at "nullable"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
+    expression {
+        bigint id PK
+        bigint user_id FK "not null"
+        bigint script_id FK "nullable, ON DELETE SET NULL"
+        varchar type "not null, WORD/PHRASAL_VERB/CHUNK/SENTENCE"
+        varchar phrasal_kind "nullable, LOGICAL/IDIOMATIC"
+        text text_en "not null"
+        text meaning_ko "not null"
+        text source_en "nullable"
+        text source_ko "nullable"
+        int check_count "not null, default 0"
+        int level "not null, default 1, 1~5"
+        timestamptz next_review_at "not null, default now()"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
+    example {
+        bigint id PK
+        bigint user_id FK "not null"
+        bigint expression_id FK "not null, ON DELETE CASCADE"
+        text en "not null"
+        text ko "nullable"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
+    review_log {
+        bigint id PK
+        bigint user_id FK "not null"
+        bigint expression_id FK "nullable, ON DELETE SET NULL"
+        varchar result "not null, UNKNOWN/PASS/KNOWN"
+        varchar source "not null, FLASHCARD/CHECK"
+        timestamptz reviewed_at "not null, default now()"
+    }
+    tag {
+        bigint id PK
+        bigint user_id FK "not null"
+        varchar name "not null"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
+    script_tag {
+        bigint script_id PK, FK "ON DELETE CASCADE"
+        bigint tag_id PK, FK "ON DELETE CASCADE"
+    }
+    expression_tag {
+        bigint expression_id PK, FK "ON DELETE CASCADE"
+        bigint tag_id PK, FK "ON DELETE CASCADE"
+    }
+```
+
+## 제약과 인덱스
+- PK는 전부 bigint IDENTITY.
+- `users`: `unique(email)`, 저장 전에 소문자로.
+- `expression`: `unique(user_id, lower(trim(text_en)))` 함수 인덱스. 원문 대소문자는 그대로 저장(문장 타입의 "I" 등).
+- `tag`: `unique(user_id, lower(trim(name)))`.
+- `review_log`: 인덱스 `(user_id, reviewed_at)` (잔디).
+- `expression`: 인덱스 `(user_id, next_review_at)` (오늘의 카드).
+- FK 인덱스: `script(user_id)`, `expression(script_id)`, `example(expression_id)`, `review_log(expression_id)`. Postgres는 FK 컬럼에 인덱스를 자동으로 만들지 않아서, 목록 조회와 삭제에 쓰는 것만 넣었다.
+
+## 서비스 규칙 (DB가 아니라 코드에서)
+- 빈 문자열은 null로 바꿔서 저장.
+- phrasal_kind는 type이 PHRASAL_VERB일 때만.
+- 같은 표현 저장 시 오류 대신 합치기: 첫 출처는 source_en/ko, 두 번째부터는 example에 추가. 동시 요청은 unique 위반 예외를 잡아 다시 합치기. 예외가 난 트랜잭션은 더 쓸 수 없으니 새 트랜잭션에서 다시 한다.
+- 지문 있는 표현에는 expression_tag를 달지 않음(지문 태그로 검색).
+- 채점: KNOWN → level +1(최대 5), UNKNOWN → level 1과 check_count +1, PASS → level 유지하고 내일 다시. next_review_at 같이 갱신.
+- 단어장 체크(source=CHECK, result=UNKNOWN)는 check_count만 올리고 level, next_review_at, 잔디에 영향 없음.
+- 잔디: source=FLASHCARD 기록만 날짜별로 셈.
+- 체크 취소가 생기면: 최근 CHECK 로그 1줄 삭제 + check_count -1, 한 트랜잭션.
+- 모든 조회, 수정, 삭제에 로그인 유저 조건(`findByIdAndUserId`), 남의 것은 404.
+- script 열람 시 last_viewed_at은 별도 쿼리로 갱신(updated_at 안 건드리게).
+
+## 감수한 것
+- 연결 테이블(script_tag, expression_tag)에는 user_id 없음. 소유권은 부모에서 확인.
+- example에는 어느 지문에서 왔는지 남기지 않음.
+- 표현을 지우면 review_log는 expression_id 없는 기록으로 남음.

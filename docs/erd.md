@@ -1,6 +1,6 @@
 # ERD v1
 
-2026-12-22 확정. 실제 테이블은 `backend/src/main/resources/db/migration`의 SQL이 만든다. 구조를 바꿀 때는 새 마이그레이션 파일과 이 문서를 같이 고친다.
+2026-12-22 확정, 2026-12-28에 `example.script_id`를 더했다. 실제 테이블은 `backend/src/main/resources/db/migration`의 SQL이 만든다. 구조를 바꿀 때는 새 마이그레이션 파일과 이 문서를 같이 고친다.
 
 ```mermaid
 erDiagram
@@ -9,6 +9,7 @@ erDiagram
     users ||--o{ tag : "소유"
     script |o--o{ expression : "출처 (지문 삭제 시 SET NULL)"
     expression ||--o{ example : "예문 (CASCADE)"
+    script |o--o{ example : "예문의 출처 (지문 삭제 시 SET NULL)"
     expression |o--o{ review_log : "기록 (표현 삭제 시 SET NULL, 잔디 보존)"
     script ||--o{ script_tag : ""
     tag ||--o{ script_tag : ""
@@ -55,6 +56,7 @@ erDiagram
         bigint id PK
         bigint user_id FK "not null"
         bigint expression_id FK "not null, ON DELETE CASCADE"
+        bigint script_id FK "nullable, ON DELETE SET NULL"
         text en "not null"
         text ko "nullable"
         timestamptz created_at "not null"
@@ -92,12 +94,12 @@ erDiagram
 - `tag`: `unique(user_id, lower(trim(name)))`.
 - `review_log`: 인덱스 `(user_id, reviewed_at)` (잔디).
 - `expression`: 인덱스 `(user_id, next_review_at)` (오늘의 카드).
-- FK 인덱스: `script(user_id)`, `expression(script_id)`, `example(expression_id)`, `review_log(expression_id)`. Postgres는 FK 컬럼에 인덱스를 자동으로 만들지 않아서, 목록 조회와 삭제에 쓰는 것만 넣었다.
+- FK 인덱스: `script(user_id)`, `expression(script_id)`, `example(expression_id)`, `example(script_id)`, `review_log(expression_id)`. Postgres는 FK 컬럼에 인덱스를 자동으로 만들지 않아서, 목록 조회와 삭제에 쓰는 것만 넣었다.
 
 ## 서비스 규칙 (DB가 아니라 코드에서)
 - 빈 문자열은 null로 바꿔서 저장.
 - phrasal_kind는 type이 PHRASAL_VERB일 때만.
-- 같은 표현 저장 시 오류 대신 합치기: 첫 출처는 source_en/ko, 두 번째부터는 example에 추가. 동시 요청은 unique 위반 예외를 잡아 다시 합치기. 예외가 난 트랜잭션은 더 쓸 수 없으니 새 트랜잭션에서 다시 한다.
+- 같은 표현 저장 시 오류 대신 합치기: 첫 출처는 source_en/ko와 script_id, 두 번째부터는 example에 추가하고 그 예문의 script_id에 지문을 남긴다. 동시 요청은 unique 위반 예외를 잡아 다시 합치기. 예외가 난 트랜잭션은 더 쓸 수 없으니 새 트랜잭션에서 다시 한다.
 - 지문 있는 표현에는 expression_tag를 달지 않음(지문 태그로 검색).
 - 채점: KNOWN → 복습할 때가 된 카드(next_review_at이 지남)만 level +1(최대 5)이고 아니면 그대로, UNKNOWN → level 1과 check_count +1, PASS → level 유지하고 내일 다시. next_review_at 같이 갱신.
 - 단어장 체크(source=CHECK, result=UNKNOWN)는 check_count만 올리고 level, next_review_at, 잔디에 영향 없음.
@@ -108,5 +110,5 @@ erDiagram
 
 ## 감수한 것
 - 연결 테이블(script_tag, expression_tag)에는 user_id 없음. 소유권은 부모에서 확인.
-- example에는 어느 지문에서 왔는지 남기지 않음.
+- 출처 문장이 expression(첫 번째)과 example(두 번째부터) 두 군데에 나뉘어 있음. "이 지문의 표현"을 찾을 때 둘 다 봐야 함.
 - 표현을 지우면 review_log는 expression_id 없는 기록으로 남음.

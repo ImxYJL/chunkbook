@@ -74,12 +74,19 @@ class SchemaTest {
 	}
 
 	@Test
+	@DisplayName("지문을 지우면 그 지문에서 온 예문도 남고 연결만 끊긴다")
+	void deleteScriptOfExample() {
+		insertExample();
+
+		jdbc.update("delete from script where id = ?", scriptId);
+
+		assertThat(count("select count(*) from example where script_id is null")).isEqualTo(1);
+	}
+
+	@Test
 	@DisplayName("표현을 지우면 예문은 같이 지워지고 복습 기록은 남는다")
 	void deleteExpression() {
-		jdbc.update("""
-				insert into example (user_id, expression_id, en, created_at, updated_at)
-				values (?, ?, 'Stop putting off the dentist.', now(), now())
-				""", userId, expressionId);
+		insertExample();
 		jdbc.update("insert into review_log (user_id, expression_id, result, source) values (?, ?, 'KNOWN', 'FLASHCARD')",
 				userId, expressionId);
 
@@ -101,6 +108,13 @@ class SchemaTest {
 				insert into expression (user_id, script_id, type, text_en, meaning_ko, source_en, created_at, updated_at)
 				values (?, ?, 'PHRASAL_VERB', ?, '미루다', 'I kept **putting it off**.', now(), now()) returning id
 				""", Long.class, ownerId, scriptId, textEn);
+	}
+
+	private void insertExample() {
+		jdbc.update("""
+				insert into example (user_id, expression_id, script_id, en, created_at, updated_at)
+				values (?, ?, ?, 'Stop **putting off** the dentist.', now(), now())
+				""", userId, expressionId, scriptId);
 	}
 
 	private long count(String sql) {

@@ -8,7 +8,7 @@
 | --- | --- |
 | 백엔드 | Java 21, Spring Boot 4.2, Gradle 9.9, Flyway |
 | DB | PostgreSQL 17 |
-| 프론트 | React 19, TypeScript 7, Vite 8, Tailwind 4, oxlint |
+| 프론트 | React 19, TypeScript 7, Vite 8, Tailwind 4, oxlint, Vitest |
 
 정확한 버전은 `backend/build.gradle`, `frontend/package.json`, `docker-compose.yml`이 기준이다. 메이저 버전은 기능과 섞지 않고 따로 PR로 올린다.
 

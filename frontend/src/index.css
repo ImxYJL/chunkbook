@@ -15,6 +15,13 @@
   --color-primary: #c3d4ea;
   --color-focus: #7f9fc8;
   --color-danger: #a0433a;
+  --color-border: #d9dee5;
+  --color-nav: #7a838f;
+  --color-hover: rgb(54 62 73 / 0.06);
+  --color-marker-yellow: #f2e2ae;
+  --color-marker-green: #c6dfce;
+  --color-marker-pink: #e3cbda;
+  --color-marker-blue: #c5d6ec;
 
   --radius-field: 5px;
 }
@@ -23,6 +30,7 @@
   body {
     @apply bg-background text-foreground;
     word-break: keep-all;
+    overflow-wrap: break-word; /* 긴 주소처럼 띄어쓰기가 없는 글이 화면 밖으로 나가지 않게 */
   }
 
   button:not(:disabled) {
@@ -32,5 +40,10 @@
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* 아이콘 선 굵기. 라이브러리 기본값(2)은 글자보다 진해 보인다. */
+  .lucide {
+    stroke-width: 1.6;
   }
 }

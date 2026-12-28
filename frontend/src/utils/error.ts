@@ -13,6 +13,10 @@ const getErrorRes = (error: unknown): ErrorRes | undefined => {
 
 export const getErrorCode = (error: unknown) => getErrorRes(error)?.code;
 
+/** 다시 하면 될 수도 있는 에러인지. 서버가 4xx로 답한 것은 다시 해도 답이 같다. */
+export const isTemporaryError = (error: unknown) =>
+  !axios.isAxiosError(error) || !error.response || error.response.status >= 500;
+
 export const getErrorMessage = (error: unknown) =>
   getErrorRes(error)?.message ?? DEFAULT_ERROR_MESSAGE;
 

@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, ScrollRestoration } from 'react-router';
 import { PAGE_PATH } from '@/constants/paths';
 import { useMe } from '@/queries/authQueries';
 
@@ -9,5 +9,11 @@ export const AppLayout = () => {
   if (me === undefined) return null;
   if (me === null) return <Navigate to={PAGE_PATH.login} replace />;
 
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      {/* 새 화면은 맨 위에서 시작하고, 뒤로 가면 보던 위치로 돌아간다 */}
+      <ScrollRestoration />
+    </>
+  );
 };

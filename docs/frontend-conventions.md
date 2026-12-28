@@ -15,13 +15,15 @@ src/
 │   ├── scriptQueries.ts
 │   └── expressionQueries.ts
 ├── pages/          # 페이지. 그 페이지만 쓰는 컴포넌트와 훅은 안에 둔다
-│   └── ScriptDetail/
+│   └── ScriptEditor/
 │       ├── components/
+│       ├── hooks/
 │       └── index.tsx
 ├── components/
-│   ├── common/     # Button, Input처럼 도메인을 모르는 UI
+│   ├── common/     # Button, ConfirmDialog처럼 도메인을 모르는 UI
 │   ├── layout/     # 내비게이션, 페이지 틀
-│   └── expression/ # 여러 페이지가 쓰는 도메인 UI (표현 상세 등)
+│   ├── script/     # 여러 페이지가 쓰는 도메인 UI (지문 이모지 등)
+│   └── expression/ # (표현 상세 등)
 ├── hooks/          # 여러 곳에서 쓰는 훅
 ├── store/          # zustand. 토스트처럼 여러 화면이 같이 쓰는 화면 상태
 ├── constants/      # 여러 파일이 쓰는 상수
@@ -32,6 +34,14 @@ src/
 
 - 의존 방향은 `pages → components → queries → apis → types`다. `components/`는 `pages/`를 import하지 않는다. 페이지 컴포넌트를 다른 곳에서도 쓰게 되면 `components/`로 옮긴다.
 - 컴포넌트는 `apis/`를 직접 부르지 않고 `queries/`의 훅을 쓴다.
+
+## 페이지 틀
+
+`router.ts`에서 페이지마다 틀을 고른다.
+
+- `NavLayout`: 메뉴가 항상 보인다. 모바일에서는 아래, PC에서는 왼쪽이다.
+- `FocusLayout`: 글쓰기처럼 한 가지 일에 집중하는 화면. 모바일에서는 메뉴를 숨겨 화면을 넓게 쓴다.
+- 둘 다 `AppLayout` 안에 있어서 로그인해야 볼 수 있다.
 
 ## 어디에 둘지
 
@@ -54,6 +64,8 @@ src/
 - 훅의 `onSuccess`에는 캐시 갱신처럼 **어디서 불러도 필요한 일**만 둔다. 페이지 이동, 모달 닫기, 성공 토스트는 부르는 컴포넌트에서 `mutate(값, { onSuccess })`로 한다.
 - 실패 토스트는 `queryClient`의 `MutationCache`에서 한 번만 처리한다. 폼처럼 에러를 화면에 직접 보여 줄 때는 훅에 `meta: { showsOwnError: true }`를 넣어 토스트를 끈다.
 - `staleTime`은 `queryClient` 기본값을 쓰고, 다른 값이 필요하면 이유를 적는다.
+- 다른 창에 갔다가 돌아오면 오래된 데이터를 다시 받는다. 라이브러리의 기본값이고, PC와 폰을 오가며 쓰기에 맞다. 글쓰기처럼 도중에 바뀌면 안 되는 화면은 `staleTime: Infinity`로 끈다.
+- 목록은 `useInfiniteQuery`로 받고 `select`에서 배열 하나로 펼친다. 화면은 몇 쪽인지 몰라도 된다.
 
 ```ts
 // queries/scriptQueries.ts
@@ -82,12 +94,21 @@ export const useDeleteScript = () => {
 - 지금 로그인한 유저는 `useMe` 하나로만 안다. `undefined`는 아직 모름, `null`은 로그인하지 않음이다.
 - 로그인해야 볼 수 있는 페이지는 `router.ts`에서 `AppLayout` 안에, 로그인하기 전의 페이지는 `GuestLayout` 안에 둔다. 두 틀이 `useMe`를 보고 있다가 알맞은 화면으로 보내므로, 페이지마다 로그인했는지 확인하지 않는다.
 - 유저가 바뀌면(로그인, 로그아웃) 앞 사람의 데이터가 보이지 않게 캐시를 비운다. `authQueries.ts`가 한다.
+- 보다가 로그인이 풀리면 `queryClient`가 `me`를 `null`로 바꾸고, `AppLayout`이 로그인 화면으로 보낸다. **저장하다가** 풀리면 이동하지 않고 문구만 보여 준다. 쓰던 글이 사라지면 안 되기 때문이다.
 
 ## 폼과 에러
 
 - 입력 검사는 서버가 한다. 화면은 서버가 준 문구를 그대로 보여 준다. 길이 제한 같은 규칙을 양쪽에 두면 한쪽만 고치기 쉽다.
 - 어느 칸이 틀렸는지 아는 에러(`fieldErrors`)는 `TextField` 아래에, 나머지는 `FormError`로 버튼 위에 보여 준다. 다시 입력하기 시작하면 지운다.
-- 조회가 실패했는데 보여 줄 데이터가 없으면 `ErrorPage`로 바뀐다. 페이지마다 에러 화면을 만들지 않는다.
+- 조회가 실패했는데 보여 줄 데이터가 없으면 `ErrorPage`로 바뀐다. 페이지마다 에러 화면을 만들지 않는다. 이미 보여 주던 데이터가 있으면 화면은 두고 토스트로만 알린다.
+
+## 쓰던 글을 잃지 않기
+
+긴 글을 쓰는 화면은 아래를 지킨다. `ScriptEditor`가 예시다.
+
+- 편집은 캐시가 아니라 새로 받은 글에서 시작한다(`useScriptForEdit`). 다른 기기에서 고친 내용을 예전 글로 덮어쓰지 않게 한다.
+- 고친 것이 있으면 나가기 전에 묻는다(`useLeaveGuard`).
+- 저장을 누르면 화면이 바뀔 때까지 `<fieldset disabled>`로 폼을 막는다. 두 번 눌러도 한 번만 저장된다. 실패하면 풀리고 글은 그대로 남는다.
 
 ## TypeScript
 
@@ -113,7 +134,15 @@ export const useDeleteScript = () => {
 ## 스타일
 
 - Tailwind를 쓰고, 조건부 클래스는 `cn`으로 합친다. variant는 `BUTTON_VARIANT`처럼 객체로 둔다.
-- 색은 CSS 변수로만 쓴다.
+- 색은 `index.css`의 `@theme`에 있는 것만 쓴다. Tailwind의 기본 색은 꺼 두었다.
+- 모바일이 기본이고, PC(1024px 이상)에서 달라지는 것만 `lg:`로 쓴다.
+- 이동은 `Link`, 동작은 `Button`이다. 버튼처럼 보이는 링크는 `<Link className={getButtonStyles('icon')}>`로 쓴다.
+- 아이콘은 `lucide-react`를 쓴다. 글자 없이 아이콘만 있으면 `aria-label`을 붙인다.
+
+## 테스트
+
+- 규칙이 많은 순수 함수만 Vitest로 테스트하고, 테스트 파일은 바로 옆에 둔다(`markdown.test.ts`). 기대값은 `test-checklist.md`에서 가져온다: `npm test`.
+- 화면 테스트는 아직 넣지 않았다. 화면이 자주 바뀌는 동안에는 테스트를 고치는 일이 더 크다. 바꾼 화면은 브라우저로 직접 확인한다.
 
 ## 자동으로 맞춰지는 것
 

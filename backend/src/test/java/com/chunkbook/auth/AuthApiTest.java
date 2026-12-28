@@ -256,13 +256,6 @@ class AuthApiTest extends ApiTest {
 		assertThat(countRows("users")).isEqualTo(1);
 	}
 
-	/** 새 브라우저로 가입한다. 비밀번호는 password123이다. */
-	private TestBrowser signup(String email) {
-		TestBrowser browser = openApp();
-		browser.post("/api/auth/signup", signupJson(email, "password123")).expectStatus().isCreated();
-		return browser;
-	}
-
 	/** 세션 쿠키를 훔쳐 온 다른 브라우저. */
 	private TestBrowser browserWith(ResponseCookie session) {
 		TestBrowser browser = openApp();

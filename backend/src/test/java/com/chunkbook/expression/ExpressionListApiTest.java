@@ -21,10 +21,10 @@ class ExpressionListApiTest extends ApiTest {
 	@DisplayName("고른 종류만 준다")
 	void filterByType() {
 		TestBrowser browser = signup("me@example.com");
-		save(browser, "WORD", "rusty");
-		save(browser, "PHRASAL_VERB", "put off");
-		save(browser, "CHUNK", "get the hang of");
-		save(browser, "SENTENCE", "It all came back to me.");
+		createExpression(browser, "WORD", "rusty");
+		createExpression(browser, "PHRASAL_VERB", "put off");
+		createExpression(browser, "CHUNK", "get the hang of");
+		createExpression(browser, "SENTENCE", "It all came back to me.");
 
 		assertThat(expressionsAt(browser, "?types=WORD,CHUNK")).containsExactly("get the hang of", "rusty");
 		assertThat(expressionsAt(browser, "")).hasSize(4);
@@ -36,7 +36,7 @@ class ExpressionListApiTest extends ApiTest {
 	void filterByStars() {
 		TestBrowser browser = signup("me@example.com");
 		for (int stars = 0; stars <= 3; stars++) {
-			int id = save(browser, "WORD", "star " + stars);
+			int id = createExpression(browser, "WORD", "star " + stars);
 			jdbc.update("update expression set check_count = ? where id = ?", stars, id);
 		}
 
@@ -49,11 +49,11 @@ class ExpressionListApiTest extends ApiTest {
 		TestBrowser browser = signup("me@example.com");
 		int scriptA = createScript(browser, "피아노");
 		int scriptB = createScript(browser, "치과");
-		saveFromScript(browser, "from b", scriptB, "Sentence in B.");
-		saveFromScript(browser, "from a and b", scriptA, "Sentence in A.");
-		saveFromScript(browser, "from a and b", scriptB, "Another sentence in B.");
-		saveFromScript(browser, "from a", scriptA, "Another sentence in A.");
-		save(browser, "WORD", "from nowhere");
+		createExpressionFromScript(browser, "from b", scriptB, "Sentence in B.");
+		createExpressionFromScript(browser, "from a and b", scriptA, "Sentence in A.");
+		createExpressionFromScript(browser, "from a and b", scriptB, "Another sentence in B.");
+		createExpressionFromScript(browser, "from a", scriptA, "Another sentence in A.");
+		createExpression(browser, "WORD", "from nowhere");
 
 		String list = bodyOf(browser.get("/api/expressions?scriptId=" + scriptB), 200);
 
@@ -67,12 +67,12 @@ class ExpressionListApiTest extends ApiTest {
 	void filterWithoutScript() {
 		TestBrowser browser = signup("me@example.com");
 		int script = createScript(browser, "피아노");
-		save(browser, "WORD", "from nowhere");
-		saveFromScript(browser, "source from script", script, "Sentence in script.");
+		createExpression(browser, "WORD", "from nowhere");
+		createExpressionFromScript(browser, "source from script", script, "Sentence in script.");
 		browser.post("/api/expressions", """
 				{ "type": "WORD", "textEn": "example from script", "meaningKo": "뜻", "sourceEn": "Typed by hand." }
 				""").expectStatus().isCreated();
-		saveFromScript(browser, "example from script", script, "Another sentence in script.");
+		createExpressionFromScript(browser, "example from script", script, "Another sentence in script.");
 
 		String list = bodyOf(browser.get("/api/expressions?withoutScript=true"), 200);
 
@@ -95,9 +95,9 @@ class ExpressionListApiTest extends ApiTest {
 	@DisplayName("별 체크를 하면 별만 하나씩 오르고, 레벨과 다음 복습은 그대로다")
 	void check() {
 		TestBrowser browser = signup("me@example.com");
-		int first = save(browser, "WORD", "rusty");
-		int second = save(browser, "CHUNK", "get the hang of");
-		int notChecked = save(browser, "PHRASAL_VERB", "put off");
+		int first = createExpression(browser, "WORD", "rusty");
+		int second = createExpression(browser, "CHUNK", "get the hang of");
+		int notChecked = createExpression(browser, "PHRASAL_VERB", "put off");
 		jdbc.update("update expression set check_count = 3, level = 4, next_review_at = '2027-01-20T15:00:00Z' where id = ?", first);
 
 		String checked = bodyOf(browser.post("/api/expressions/checks", checkJson(first, second)), 200);
@@ -118,7 +118,7 @@ class ExpressionListApiTest extends ApiTest {
 	@DisplayName("같은 표현을 두 번 넣어도 별은 하나만 오른다")
 	void checkSameExpressionTwice() {
 		TestBrowser browser = signup("me@example.com");
-		int id = save(browser, "WORD", "rusty");
+		int id = createExpression(browser, "WORD", "rusty");
 
 		browser.post("/api/expressions/checks", checkJson(id, id)).expectStatus().isOk();
 
@@ -133,7 +133,7 @@ class ExpressionListApiTest extends ApiTest {
 		TestBrowser laptop = login("me@example.com");
 
 		for (int i = 1; i <= 10; i++) {
-			int id = save(phone, "WORD", "word " + i);
+			int id = createExpression(phone, "WORD", "word " + i);
 
 			List<Integer> statuses = sendAtOnce(
 					() -> phone.post("/api/expressions/checks", checkJson(id)),
@@ -149,7 +149,7 @@ class ExpressionListApiTest extends ApiTest {
 	@DisplayName("별 체크할 표현이 없거나 100개를 넘으면 400이다")
 	void checkLimits() {
 		TestBrowser browser = signup("me@example.com");
-		int[] ids = IntStream.rangeClosed(1, 101).map(i -> save(browser, "WORD", "word " + i)).toArray();
+		int[] ids = IntStream.rangeClosed(1, 101).map(i -> createExpression(browser, "WORD", "word " + i)).toArray();
 
 		browser.post("/api/expressions/checks", checkJson()).expectStatus().isBadRequest();
 		browser.post("/api/expressions/checks", checkJson(ids)).expectStatus().isBadRequest();
@@ -163,8 +163,8 @@ class ExpressionListApiTest extends ApiTest {
 	@DisplayName("별 체크 목록에 남의 표현이 섞여 있으면 404이고, 내 표현의 별도 그대로다")
 	void checkExpressionOfAnotherUser() {
 		TestBrowser me = signup("me@example.com");
-		int mine = save(me, "WORD", "rusty");
-		int friends = save(signup("friend@example.com"), "WORD", "rusty");
+		int mine = createExpression(me, "WORD", "rusty");
+		int friends = createExpression(signup("friend@example.com"), "WORD", "rusty");
 
 		me.post("/api/expressions/checks", checkJson(mine, friends)).expectStatus().isNotFound();
 
@@ -180,11 +180,11 @@ class ExpressionListApiTest extends ApiTest {
 		TestBrowser browser = signup("me@example.com");
 		int scriptA = createScript(browser, "피아노");
 		int scriptB = createScript(browser, "치과");
-		int both = saveFromScript(browser, "put off", scriptA, "I kept **putting it off**.");
-		saveFromScript(browser, "rusty", scriptA, "My left hand is still **rusty**.");
-		int onlyB = saveFromScript(browser, "get the hang of", scriptB, "I'll **get the hang of** flossing.");
-		saveFromScript(browser, "put off", scriptB, "Stop **putting off** the dentist.");
-		saveFromScript(browser, "put off", scriptB, "Don't **put it off** again.");
+		int both = createExpressionFromScript(browser, "put off", scriptA, "I kept **putting it off**.");
+		createExpressionFromScript(browser, "rusty", scriptA, "My left hand is still **rusty**.");
+		int onlyB = createExpressionFromScript(browser, "get the hang of", scriptB, "I'll **get the hang of** flossing.");
+		createExpressionFromScript(browser, "put off", scriptB, "Stop **putting off** the dentist.");
+		createExpressionFromScript(browser, "put off", scriptB, "Don't **put it off** again.");
 		// 본문을 고친 뒤의 응답도 지문을 열었을 때와 같다
 		String updated = bodyOf(browser.put("/api/scripts/" + scriptB, """
 				{ "title": "치과", "bodyMd": "Stop putting off the dentist." }
@@ -210,10 +210,10 @@ class ExpressionListApiTest extends ApiTest {
 		int scriptA = createScript(browser, "피아노");
 		int scriptB = createScript(browser, "치과");
 		// put off는 A에서 두 문장, B에서 한 문장을 저장했다
-		saveFromScript(browser, "put off", scriptA, "I kept **putting it off**.");
-		saveFromScript(browser, "put off", scriptA, "I **put it off** again.");
-		saveFromScript(browser, "put off", scriptB, "Stop **putting off** the dentist.");
-		saveFromScript(browser, "rusty", scriptA, "My left hand is still **rusty**.");
+		createExpressionFromScript(browser, "put off", scriptA, "I kept **putting it off**.");
+		createExpressionFromScript(browser, "put off", scriptA, "I **put it off** again.");
+		createExpressionFromScript(browser, "put off", scriptB, "Stop **putting off** the dentist.");
+		createExpressionFromScript(browser, "rusty", scriptA, "My left hand is still **rusty**.");
 
 		String list = bodyOf(browser.get("/api/scripts"), 200);
 
@@ -227,8 +227,8 @@ class ExpressionListApiTest extends ApiTest {
 		TestBrowser browser = signup("me@example.com");
 		int scriptA = createScript(browser, "피아노");
 		int scriptB = createScript(browser, "치과");
-		int id = saveFromScript(browser, "put off", scriptA, "I kept **putting it off**.");
-		saveFromScript(browser, "put off", scriptB, "Stop **putting off** the dentist.");
+		int id = createExpressionFromScript(browser, "put off", scriptA, "I kept **putting it off**.");
+		createExpressionFromScript(browser, "put off", scriptB, "Stop **putting off** the dentist.");
 
 		browser.delete("/api/scripts/" + scriptA).expectStatus().isNoContent();
 		browser.delete("/api/scripts/" + scriptB).expectStatus().isNoContent();
@@ -246,7 +246,7 @@ class ExpressionListApiTest extends ApiTest {
 	void pages() {
 		TestBrowser browser = signup("me@example.com");
 		for (int i = 1; i <= 5; i++) {
-			save(browser, "WORD", "word " + i);
+			createExpression(browser, "WORD", "word " + i);
 		}
 
 		String first = bodyOf(browser.get("/api/expressions?limit=2"), 200);
@@ -264,7 +264,7 @@ class ExpressionListApiTest extends ApiTest {
 	void lastPageIsFull() {
 		TestBrowser browser = signup("me@example.com");
 		for (int i = 1; i <= 4; i++) {
-			save(browser, "WORD", "word " + i);
+			createExpression(browser, "WORD", "word " + i);
 		}
 
 		String first = bodyOf(browser.get("/api/expressions?limit=2"), 200);
@@ -279,11 +279,11 @@ class ExpressionListApiTest extends ApiTest {
 	void savedWhilePaging() {
 		TestBrowser browser = signup("me@example.com");
 		for (int i = 1; i <= 4; i++) {
-			save(browser, "WORD", "word " + i);
+			createExpression(browser, "WORD", "word " + i);
 		}
 
 		String first = bodyOf(browser.get("/api/expressions?limit=2"), 200);
-		save(browser, "WORD", "just saved");
+		createExpression(browser, "WORD", "just saved");
 		String second = bodyOf(browser.get("/api/expressions?limit=2&cursor=" + read(first, "$.nextCursor")), 200);
 
 		assertThat(readStrings(second, "$.items[*].textEn")).containsExactly("word 2", "word 1");
@@ -294,7 +294,7 @@ class ExpressionListApiTest extends ApiTest {
 	void limit() {
 		TestBrowser browser = signup("me@example.com");
 		for (int i = 1; i <= 21; i++) {
-			save(browser, "WORD", "word " + i);
+			createExpression(browser, "WORD", "word " + i);
 		}
 
 		assertThat(expressionsAt(browser, "")).hasSize(20);
@@ -310,30 +310,13 @@ class ExpressionListApiTest extends ApiTest {
 	void listHasOnlyMine() {
 		TestBrowser me = signup("me@example.com");
 		TestBrowser friend = signup("friend@example.com");
-		save(me, "WORD", "mine");
+		createExpression(me, "WORD", "mine");
 		int friendScript = createScript(friend, "친구 지문");
-		saveFromScript(friend, "friend's", friendScript, "Sentence.");
+		createExpressionFromScript(friend, "friend's", friendScript, "Sentence.");
 
 		assertThat(expressionsAt(me, "")).containsExactly("mine");
 		assertThat(expressionsAt(me, "?withoutScript=true")).containsExactly("mine");
 		assertThat(expressionsAt(me, "?scriptId=" + friendScript)).isEmpty();
-	}
-
-	/** 지문 없이 저장하고 id를 준다. */
-	private int save(TestBrowser browser, String type, String textEn) {
-		return (int) read(bodyOf(browser.post("/api/expressions", """
-				{ "type": "%s", "textEn": "%s", "meaningKo": "뜻", "examples": [{ "en": "Example." }] }
-				""".formatted(type, textEn)), 201), "$.expression.id");
-	}
-
-	/** 지문에서 골라 저장하고 id를 준다. 이미 있는 표현이면 합쳐진다. */
-	private int saveFromScript(TestBrowser browser, String textEn, int scriptId, String sentence) {
-		String saved = browser.post("/api/expressions", """
-				{ "type": "PHRASAL_VERB", "textEn": "%s", "meaningKo": "뜻", "scriptId": %d, "sourceEn": "%s" }
-				""".formatted(textEn, scriptId, sentence))
-				.expectStatus().is2xxSuccessful()
-				.expectBody(String.class).returnResult().getResponseBody();
-		return (int) read(saved, "$.expression.id");
 	}
 
 	private List<String> expressionsAt(TestBrowser browser, String query) {

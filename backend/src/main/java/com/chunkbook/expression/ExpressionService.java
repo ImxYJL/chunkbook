@@ -1,5 +1,6 @@
 package com.chunkbook.expression;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,10 +47,9 @@ public class ExpressionService {
 			throw new ApiException("withoutScript", "scriptId와 같이 쓸 수 없어요.");
 		}
 
-		Set<ExpressionType> wantedTypes = types == null || types.isEmpty() ? Set.of(ExpressionType.values()) : types;
 		long beforeId = cursor == null ? Long.MAX_VALUE : cursor;
-		List<ExpressionListItem> expressions = expressionRepository.findListItems(
-				userId, scriptId, withoutScript, wantedTypes, minCheck, beforeId, Limit.of(limit + 1));
+		List<ExpressionListItem> expressions = expressionRepository.findListItems(userId, scriptId, withoutScript,
+				ExpressionType.orAll(types), minCheck, beforeId, Limit.of(limit + 1));
 		return PageResponse.of(expressions, limit, ExpressionListItem::id);
 	}
 
@@ -139,7 +139,8 @@ public class ExpressionService {
 	private void changeCheckCount(Expression expression, int checkCount) {
 		int difference = checkCount - expression.getCheckCount();
 		for (int i = 0; i < difference; i++) {
-			reviewLogRepository.save(new ReviewLog(expression, ReviewResult.UNKNOWN, ReviewSource.CHECK));
+			reviewLogRepository.save(
+					new ReviewLog(expression, ReviewResult.UNKNOWN, ReviewSource.CHECK, Instant.now()));
 		}
 		if (difference < 0) {
 			reviewLogRepository.deleteAll(reviewLogRepository.findByExpressionIdAndSourceOrderByIdDesc(

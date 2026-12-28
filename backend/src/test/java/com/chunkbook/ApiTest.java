@@ -74,6 +74,23 @@ public abstract class ApiTest {
 				""".formatted(title)), 201), "$.id");
 	}
 
+	/** 지문 없이 표현을 저장하고 id를 준다. */
+	protected int createExpression(TestBrowser browser, String type, String textEn) {
+		return (int) read(bodyOf(browser.post("/api/expressions", """
+				{ "type": "%s", "textEn": "%s", "meaningKo": "뜻", "examples": [{ "en": "Example." }] }
+				""".formatted(type, textEn)), 201), "$.expression.id");
+	}
+
+	/** 지문에서 구동사를 골라 저장하고 id를 준다. 이미 있는 표현이면 합쳐진다. */
+	protected int createExpressionFromScript(TestBrowser browser, String textEn, int scriptId, String sentence) {
+		String saved = browser.post("/api/expressions", """
+				{ "type": "PHRASAL_VERB", "textEn": "%s", "meaningKo": "뜻", "scriptId": %d, "sourceEn": "%s" }
+				""".formatted(textEn, scriptId, sentence))
+				.expectStatus().is2xxSuccessful()
+				.expectBody(String.class).returnResult().getResponseBody();
+		return (int) read(saved, "$.expression.id");
+	}
+
 	/** 요청 두 개를 동시에 보내고 상태 코드를 모아서 준다. */
 	protected List<Integer> sendAtOnce(Callable<ResponseSpec> first, Callable<ResponseSpec> second) throws Exception {
 		CountDownLatch start = new CountDownLatch(1);

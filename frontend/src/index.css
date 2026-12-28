@@ -1,6 +1,36 @@
-@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-@import "tailwindcss";
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+@import 'tailwindcss';
 
 @theme {
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+
+  /* Tailwind의 기본 색(red-500 등)을 끈다. 색은 여기 있는 것만 쓴다. */
+  --color-*: initial;
+  --color-background: #eef1f4;
+  --color-foreground: #363e49;
+  --color-muted: #525a66;
+  --color-field: #fafbfc;
+  --color-primary: #c3d4ea;
+  --color-focus: #7f9fc8;
+  --color-danger: #a0433a;
+
+  --radius-field: 5px;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground;
+    word-break: keep-all;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
 }

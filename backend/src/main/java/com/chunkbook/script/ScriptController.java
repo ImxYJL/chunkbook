@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chunkbook.auth.LoginUser;
+import com.chunkbook.common.PageResponse;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -28,7 +29,7 @@ public class ScriptController {
 	private final ScriptService scriptService;
 
 	@GetMapping
-	public ScriptListResponse getScripts(@AuthenticationPrincipal LoginUser loginUser,
+	public PageResponse<ScriptListItem> getScripts(@AuthenticationPrincipal LoginUser loginUser,
 			@RequestParam(required = false) Long cursor,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
 		return scriptService.getScripts(loginUser.getId(), cursor, limit);

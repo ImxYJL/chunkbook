@@ -5,10 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,20 +68,10 @@ class AuthApiTest extends ApiTest {
 	void signupTwiceAtOnce() throws Exception {
 		TestBrowser first = openApp();
 		TestBrowser second = openApp();
-		CountDownLatch start = new CountDownLatch(1);
 
-		List<Integer> statuses;
-		try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
-			List<Future<Integer>> results = List.of(first, second).stream()
-					.map(browser -> executor.submit(() -> {
-						start.await();
-						return browser.post("/api/auth/signup", signupJson("me@example.com", "password123"))
-								.returnResult().getStatus().value();
-					}))
-					.toList();
-			start.countDown();
-			statuses = List.of(results.get(0).get(), results.get(1).get());
-		}
+		List<Integer> statuses = sendAtOnce(
+				() -> first.post("/api/auth/signup", signupJson("me@example.com", "password123")),
+				() -> second.post("/api/auth/signup", signupJson("me@example.com", "password123")));
 
 		assertThat(statuses).containsExactlyInAnyOrder(201, 409);
 		assertThat(countRows("users")).isEqualTo(1);

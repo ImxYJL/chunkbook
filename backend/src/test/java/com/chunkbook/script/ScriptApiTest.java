@@ -2,17 +2,14 @@ package com.chunkbook.script;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.chunkbook.ApiTest;
 import com.chunkbook.TestBrowser;
-import com.jayway.jsonpath.JsonPath;
 
 /** docs/test-checklist.md의 "지문", "목록 넘기기" 표와 "내 데이터"를 옮긴 테스트. */
 class ScriptApiTest extends ApiTest {
@@ -32,7 +29,7 @@ class ScriptApiTest extends ApiTest {
 				  "translationKo": "\\n계속 미뤘어.\\n"
 				}
 				"""), 201);
-		String opened = bodyOf(browser.get("/api/scripts/" + idOf(created)), 200);
+		String opened = bodyOf(browser.get("/api/scripts/" + read(created, "$.id")), 200);
 
 		for (String script : List.of(created, opened)) {
 			assertThat(read(script, "$.title")).isEqualTo("피아노");
@@ -112,9 +109,9 @@ class ScriptApiTest extends ApiTest {
 	@DisplayName("고칠 때 빠진 칸은 비우고, 만든 시간은 그대로 두고 고친 시간만 바꾼다")
 	void update() {
 		TestBrowser browser = signup("me@example.com");
-		int id = idOf(bodyOf(browser.post("/api/scripts", """
+		int id = (int) read(bodyOf(browser.post("/api/scripts", """
 				{ "title": "피아노", "emoji": "🎹", "bodyMd": "I kept putting it off.", "translationKo": "계속 미뤘어." }
-				"""), 201));
+				"""), 201), "$.id");
 		String before = bodyOf(browser.get("/api/scripts/" + id), 200);
 
 		String updated = bodyOf(browser.put("/api/scripts/" + id, """
@@ -127,8 +124,8 @@ class ScriptApiTest extends ApiTest {
 			assertThat(read(script, "$.emoji")).isNull();
 			assertThat(read(script, "$.bodyMd")).isEqualTo("Stop putting off the dentist.");
 			assertThat(read(script, "$.translationKo")).isNull();
-			assertThat(timeOf(script, "$.createdAt")).isEqualTo(timeOf(before, "$.createdAt"));
-			assertThat(timeOf(script, "$.updatedAt")).isAfter(timeOf(before, "$.updatedAt"));
+			assertThat(readTime(script, "$.createdAt")).isEqualTo(readTime(before, "$.createdAt"));
+			assertThat(readTime(script, "$.updatedAt")).isAfter(readTime(before, "$.updatedAt"));
 		}
 	}
 
@@ -262,31 +259,8 @@ class ScriptApiTest extends ApiTest {
 		assertThat(titlesOf(bodyOf(me.get("/api/scripts"), 200))).containsExactly("내 지문");
 	}
 
-	private String bodyOf(ResponseSpec response, int expectedStatus) {
-		return response.expectStatus().isEqualTo(expectedStatus)
-				.expectBody(String.class).returnResult().getResponseBody();
-	}
-
-	private Object read(String json, String path) {
-		return JsonPath.read(json, path);
-	}
-
-	private int createScript(TestBrowser browser, String title) {
-		return idOf(bodyOf(browser.post("/api/scripts", """
-				{ "title": "%s", "bodyMd": "Hello." }
-				""".formatted(title)), 201));
-	}
-
-	private int idOf(String script) {
-		return (int) read(script, "$.id");
-	}
-
-	private Instant timeOf(String script, String path) {
-		return Instant.parse((String) read(script, path));
-	}
-
 	private List<String> titlesOf(String list) {
-		return JsonPath.read(list, "$.items[*].title");
+		return readStrings(list, "$.items[*].title");
 	}
 
 	/** 지문이 하나만 있을 때 쓴다. */

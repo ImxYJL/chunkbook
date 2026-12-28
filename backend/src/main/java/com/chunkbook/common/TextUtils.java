@@ -10,4 +10,9 @@ public final class TextUtils {
 		return text == null || text.isBlank() ? null : text.strip();
 	}
 
+	/** 줄바꿈과 이어진 공백을 한 칸으로 바꾼다. (?U)를 붙이면 웹에서 복사한 글에 섞여 있는 특수한 공백도 찾는다. */
+	public static String collapseSpaces(String text) {
+		return text == null ? null : text.replaceAll("(?U)\\s+", " ");
+	}
+
 }

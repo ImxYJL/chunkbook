@@ -1,5 +1,14 @@
 package com.chunkbook;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -7,6 +16,9 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+
+import com.jayway.jsonpath.JsonPath;
 
 /**
  * API 테스트가 상속하는 클래스. 앱을 빈 포트에 진짜로 켜 놓고 HTTP로 요청을 보낸다.
@@ -44,6 +56,59 @@ public abstract class ApiTest {
 				{ "name": "홍길동", "email": "%s", "password": "password123" }
 				""".formatted(email)).expectStatus().isCreated();
 		return browser;
+	}
+
+	/** 이미 가입한 유저가 다른 기기에서 로그인한다. */
+	protected TestBrowser login(String email) {
+		TestBrowser browser = openApp();
+		browser.post("/api/auth/login", """
+				{ "email": "%s", "password": "password123" }
+				""".formatted(email)).expectStatus().isOk();
+		return browser;
+	}
+
+	/** 지문을 만들고 id를 준다. */
+	protected int createScript(TestBrowser browser, String title) {
+		return (int) read(bodyOf(browser.post("/api/scripts", """
+				{ "title": "%s", "bodyMd": "Hello." }
+				""".formatted(title)), 201), "$.id");
+	}
+
+	/** 요청 두 개를 동시에 보내고 상태 코드를 모아서 준다. */
+	protected List<Integer> sendAtOnce(Callable<ResponseSpec> first, Callable<ResponseSpec> second) throws Exception {
+		CountDownLatch start = new CountDownLatch(1);
+		try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+			List<Future<Integer>> statuses = Stream.of(first, second)
+					.map(request -> executor.submit(() -> {
+						start.await();
+						return request.call().returnResult().getStatus().value();
+					}))
+					.toList();
+			start.countDown();
+			return List.of(statuses.get(0).get(), statuses.get(1).get());
+		}
+	}
+
+	/** 상태 코드를 확인하고 응답 본문(JSON)을 꺼낸다. */
+	protected String bodyOf(ResponseSpec response, int expectedStatus) {
+		return response.expectStatus().isEqualTo(expectedStatus)
+				.expectBody(String.class).returnResult().getResponseBody();
+	}
+
+	protected Object read(String json, String path) {
+		return JsonPath.read(json, path);
+	}
+
+	protected List<String> readStrings(String json, String path) {
+		return JsonPath.read(json, path);
+	}
+
+	protected List<Integer> readInts(String json, String path) {
+		return JsonPath.read(json, path);
+	}
+
+	protected Instant readTime(String json, String path) {
+		return Instant.parse((String) read(json, path));
 	}
 
 	protected int countRows(String table) {

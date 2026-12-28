@@ -16,6 +16,7 @@ public enum ErrorCode {
 	FORBIDDEN(HttpStatus.FORBIDDEN, "요청을 처리하지 못했어요. 새로고침한 뒤 다시 해 주세요."),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "찾을 수 없어요."),
 	EMAIL_TAKEN(HttpStatus.CONFLICT, "이미 가입한 이메일이에요."),
+	EXPRESSION_DUPLICATED(HttpStatus.CONFLICT, "이미 저장한 표현이에요."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "문제가 생겼어요. 잠시 뒤에 다시 해 주세요.");
 
 	private final HttpStatus status;

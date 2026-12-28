@@ -13,9 +13,17 @@ public interface ScriptRepository extends JpaRepository<Script, Long> {
 
 	Optional<Script> findByIdAndUserId(Long id, Long userId);
 
-	/** cursor보다 먼저 만든 지문을 최근 것부터 준다. 본문은 길어서 읽지 않고, 목록에 필요한 값만 꺼낸다. */
+	/**
+	 * cursor보다 먼저 만든 지문을 최근 것부터 준다. 본문은 길어서 읽지 않고, 목록에 필요한 값만 꺼낸다.
+	 * 표현 개수는 출처나 예문이 이 지문에서 온 표현을 센다. union은 겹치는 id를 하나로 합쳐 준다.
+	 */
 	@Query("""
-			select new com.chunkbook.script.ScriptListItem(s.id, s.title, s.emoji, s.createdAt)
+			select new com.chunkbook.script.ScriptListItem(s.id, s.title, s.emoji,
+				(select count(e) from Expression e where e.id in (
+					select sourced.id from Expression sourced where sourced.script.id = s.id
+					union
+					select example.expression.id from Example example where example.script.id = s.id)),
+				s.createdAt)
 			from Script s
 			where s.user.id = :userId and s.id < :cursor
 			order by s.id desc

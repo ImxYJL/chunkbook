@@ -101,7 +101,8 @@ erDiagram
 ## 서비스 규칙 (DB가 아니라 코드에서)
 - 빈 문자열은 null로 바꿔서 저장.
 - phrasal_kind는 type이 PHRASAL_VERB일 때만.
-- 같은 표현 저장 시 오류 대신 합치기: 첫 출처는 source_en/ko와 script_id, 두 번째부터는 example에 추가하고 그 예문의 script_id에 지문을 남긴다. 동시 요청은 unique 위반 예외를 잡아 다시 합치기. 예외가 난 트랜잭션은 더 쓸 수 없으니 새 트랜잭션에서 다시 한다.
+- 같은 표현 저장 시 오류 대신 합치기: 첫 출처는 source_en/ko와 script_id, 두 번째부터는 example에 추가하고 그 예문의 script_id에 지문을 남긴다.
+- 표현을 바꾸는 요청(저장, 수정, 삭제, 별 체크, 채점)은 먼저 유저 행을 잠가서 한 유저의 요청을 차례대로 처리한다. unique 인덱스는 잠금을 빠뜨린 코드가 생겨도 중복이 들어가지 못하게 막는 마지막 장치다.
 - 지문 있는 표현에는 expression_tag를 달지 않음(지문 태그로 검색).
 - 채점: KNOWN → 복습할 때가 된 카드(next_review_at이 지남)만 level +1(최대 5)이고 아니면 그대로, UNKNOWN → level 1과 check_count +1, PASS → level 유지하고 내일 다시. next_review_at 같이 갱신.
 - 단어장 체크(source=CHECK, result=UNKNOWN)는 check_count만 올리고 level, next_review_at, 잔디에 영향 없음.

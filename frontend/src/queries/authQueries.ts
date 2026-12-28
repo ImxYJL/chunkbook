@@ -53,11 +53,12 @@ export const useLogout = () => {
 
   return useMutation({
     mutationFn: logoutApi,
-    onSuccess: () => {
-      removeUserData(queryClient);
+    onSuccess: async () => {
       // me를 다시 부른다. null이 오면 AppLayout이 로그인 화면으로 보내고,
       // 로그아웃할 때 지워진 CSRF 쿠키도 이때 새로 받는다.
-      return queryClient.resetQueries({ queryKey: AUTH_QUERY_KEY.me });
+      await queryClient.resetQueries({ queryKey: AUTH_QUERY_KEY.me });
+      // 보던 화면이 닫힌 뒤에 지운다. 먼저 지우면 화면이 데이터를 다시 부른다.
+      removeUserData(queryClient);
     },
   });
 };

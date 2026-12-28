@@ -25,4 +25,4 @@
 
 - DB 켜기: `docker compose up -d`
 - 백엔드 (`backend/`): `./gradlew bootRun`, `./gradlew test` (Docker가 켜져 있어야 한다)
-- 프론트 (`frontend/`): `npm run dev`, `npm run format`, `npm run lint`, `npm run build`
+- 프론트 (`frontend/`): `npm run dev`, `npm run format`, `npm run lint`, `npm test`, `npm run build`

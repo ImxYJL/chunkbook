@@ -1,6 +1,7 @@
-import { MutationCache, QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
+import { AUTH_QUERY_KEY } from '@/queries/queryKeys';
 import { useToastStore } from '@/store/useToastStore';
-import { getErrorMessage } from '@/utils/error';
+import { getErrorCode, getErrorMessage, isTemporaryError } from '@/utils/error';
 
 declare module '@tanstack/react-query' {
   // 라이브러리의 타입에 덧붙이는 것이라 interface로만 쓸 수 있다.
@@ -14,13 +15,25 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,
-      retry: 1,
-      refetchOnWindowFocus: false,
+      retry: (failureCount, error) => failureCount < 1 && isTemporaryError(error),
       // 보여 줄 데이터가 하나도 없을 때만 에러 화면으로 바꾼다.
-      // 다시 불러오다 실패한 것이면 보던 화면을 그대로 둔다.
-      throwOnError: (_, query) => query.state.data === undefined,
+      // 다시 불러오다 실패한 것이면 보던 화면을 그대로 두고 아래의 토스트로만 알린다.
+      throwOnError: (error, query) =>
+        query.state.data === undefined && getErrorCode(error) !== 'UNAUTHENTICATED',
     },
   },
+  queryCache: new QueryCache({
+    onError: (error, query) => {
+      // 보는 중에 로그인이 풀렸다. me를 비우면 AppLayout이 로그인 화면으로 보낸다.
+      if (getErrorCode(error) === 'UNAUTHENTICATED') {
+        queryClient.setQueryData(AUTH_QUERY_KEY.me, null);
+        return;
+      }
+      if (query.state.data !== undefined) {
+        useToastStore.getState().showToast(getErrorMessage(error));
+      }
+    },
+  }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _onMutateResult, mutation) => {
       if (mutation.meta?.showsOwnError) return;

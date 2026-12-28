@@ -18,9 +18,9 @@
 - Controller는 요청을 받고 응답을 주기만 한다. 규칙과 `@Transactional`은 Service에 둔다.
 - **로그인 정보는 Controller까지만 안다.** Controller가 `@AuthenticationPrincipal`로 유저를 받아 `userId`만 Service에 넘긴다. Service와 Repository는 Spring Security를 import하지 않는다. 그래야 인증 방식이 바뀌어도 나머지 코드가 그대로다. 로그인을 만드는 `auth` 패키지만 예외다.
 - Service는 클래스 하나로 쓴다. 구현이 둘 이상 필요해지기 전에는 인터페이스와 `ServiceImpl`로 나누지 않는다.
-- 입력 형식은 요청 `record`에 Bean Validation(`@NotBlank`, `@Size`)으로 검사한다. 앞뒤 공백 지우기처럼 검사하기 전에 다듬을 것은 `record`의 생성자에서 한다.
+- 입력 형식은 요청 `record`에 Bean Validation(`@NotBlank`, `@Size`)으로 검사한다. 앞뒤 공백 지우기(`TextUtils.stripToNull`)처럼 검사하기 전에 다듬을 것은 `record`의 생성자에서 한다.
 - 요청을 에러로 끝낼 때는 어디서든 `throw new ApiException(ErrorCode.NOT_FOUND)`처럼 던진다. 에러 응답은 `GlobalExceptionHandler` 하나에서 만들고, `ErrorCode`는 `api.md`의 에러 표와 맞춘다.
-- 엔티티를 응답으로 내보내지 않는다. 요청과 응답은 `record`로 만든다: `ScriptCreateRequest`, `ScriptResponse`.
+- 엔티티를 응답으로 내보내지 않는다. 요청과 응답은 `record`로 만든다: `ScriptRequest`, `ScriptResponse`.
 - 엔티티에 setter를 만들지 않는다. `changeName()`처럼 뜻이 드러나는 메서드를 쓴다.
 - Lombok은 `@Getter`, `@RequiredArgsConstructor`, `@NoArgsConstructor(access = PROTECTED)`만 쓴다.
 - 연관관계는 단방향 `@ManyToOne(fetch = LAZY)`부터 시작한다. enum은 `@Enumerated(EnumType.STRING)`, 시간은 `Instant`.

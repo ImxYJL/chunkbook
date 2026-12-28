@@ -37,6 +37,15 @@ public abstract class ApiTest {
 		return browser;
 	}
 
+	/** 새 브라우저로 가입한다. 바로 로그인된 상태가 된다. 비밀번호는 password123이다. */
+	protected TestBrowser signup(String email) {
+		TestBrowser browser = openApp();
+		browser.post("/api/auth/signup", """
+				{ "name": "홍길동", "email": "%s", "password": "password123" }
+				""".formatted(email)).expectStatus().isCreated();
+		return browser;
+	}
+
 	protected int countRows(String table) {
 		return jdbc.queryForObject("select count(*) from " + table, Integer.class);
 	}

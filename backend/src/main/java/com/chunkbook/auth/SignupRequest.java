@@ -1,5 +1,7 @@
 package com.chunkbook.auth;
 
+import com.chunkbook.common.TextUtils;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,7 +23,7 @@ public record SignupRequest(
 
 	/** 위의 검사보다 먼저 실행된다. 비밀번호는 받은 그대로 둔다. */
 	public SignupRequest {
-		name = name == null ? null : name.strip();
+		name = TextUtils.stripToNull(name);
 		email = LoginRequest.normalizeEmail(email);
 	}
 

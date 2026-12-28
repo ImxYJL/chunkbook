@@ -6,7 +6,6 @@ import java.util.Map;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.test.web.servlet.client.RestTestClient.RequestBodySpec;
 import org.springframework.test.web.servlet.client.RestTestClient.RequestHeadersSpec;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
@@ -28,12 +27,15 @@ public class TestBrowser {
 	}
 
 	public ResponseSpec post(String url, String json) {
-		RequestBodySpec request = client.post().uri(url).contentType(MediaType.APPLICATION_JSON);
-		ResponseCookie csrfCookie = cookies.get("XSRF-TOKEN");
-		if (csrfCookie != null) {
-			request.header("X-XSRF-TOKEN", csrfCookie.getValue());
-		}
-		return send(request.body(json));
+		return sendWithCsrfHeader(client.post().uri(url).contentType(MediaType.APPLICATION_JSON).body(json));
+	}
+
+	public ResponseSpec put(String url, String json) {
+		return sendWithCsrfHeader(client.put().uri(url).contentType(MediaType.APPLICATION_JSON).body(json));
+	}
+
+	public ResponseSpec delete(String url) {
+		return sendWithCsrfHeader(client.delete().uri(url));
 	}
 
 	/** 다른 사이트가 이 브라우저에서 몰래 보낸 요청을 흉내 낸다. 쿠키는 따라가지만 헤더는 넣지 못한다. */
@@ -47,6 +49,14 @@ public class TestBrowser {
 
 	public void setCookie(ResponseCookie cookie) {
 		cookies.put(cookie.getName(), cookie);
+	}
+
+	private ResponseSpec sendWithCsrfHeader(RequestHeadersSpec<?> request) {
+		ResponseCookie csrfCookie = cookies.get("XSRF-TOKEN");
+		if (csrfCookie != null) {
+			request.header("X-XSRF-TOKEN", csrfCookie.getValue());
+		}
+		return send(request);
 	}
 
 	private ResponseSpec send(RequestHeadersSpec<?> request) {

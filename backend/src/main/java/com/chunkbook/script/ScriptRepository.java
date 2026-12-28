@@ -1,0 +1,30 @@
+package com.chunkbook.script;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface ScriptRepository extends JpaRepository<Script, Long> {
+
+	Optional<Script> findByIdAndUserId(Long id, Long userId);
+
+	/** cursor보다 먼저 만든 지문을 최근 것부터 준다. 본문은 길어서 읽지 않고, 목록에 필요한 값만 꺼낸다. */
+	@Query("""
+			select new com.chunkbook.script.ScriptListItem(s.id, s.title, s.emoji, s.createdAt)
+			from Script s
+			where s.user.id = :userId and s.id < :cursor
+			order by s.id desc
+			""")
+	List<ScriptListItem> findListItems(Long userId, Long cursor, Limit limit);
+
+	/** 엔티티를 고쳐서 저장하면 updatedAt도 바뀐다. 보기만 했으니 이 값만 바꾸는 쿼리를 따로 쓴다. */
+	@Modifying
+	@Query("update Script s set s.lastViewedAt = :viewedAt where s.id = :id")
+	void updateLastViewedAt(Long id, Instant viewedAt);
+
+}

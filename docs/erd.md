@@ -2,6 +2,8 @@
 
 2026-12-22 확정, 2026-12-28에 `example.script_id`를 더했다. 실제 테이블은 `backend/src/main/resources/db/migration`의 SQL이 만든다. 구조를 바꿀 때는 새 마이그레이션 파일과 이 문서를 같이 고친다.
 
+로그인 세션을 담는 `spring_session`, `spring_session_attributes`는 그림에 넣지 않았다. Spring Session이 혼자 쓰는 테이블이고 엔티티도 없다.
+
 ```mermaid
 erDiagram
     users ||--o{ script : "작성"

@@ -7,7 +7,7 @@ import { NewExpression } from './NewExpression';
 
 type ExpressionPanelProps = {
   /** PC에서 아무 표현도 열지 않았을 때 오른쪽 칸에 보여 줄 것 */
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 /** 표현을 보고, 저장하고, 고치는 자리. PC에서는 오른쪽 칸이고, 모바일에서는 아래에서 올라오는 창이다. */

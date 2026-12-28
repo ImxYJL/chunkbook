@@ -20,6 +20,10 @@ export const EXPRESSION_QUERY_KEY = {
   detail: (id: number) => ['expressions', 'detail', id],
 } as const;
 
+export const HOME_QUERY_KEY = {
+  all: ['home'],
+} as const;
+
 export const REVIEW_QUERY_KEY = {
   counts: ['reviews', 'count'],
   count: (types: ExpressionType[]) => ['reviews', 'count', types],

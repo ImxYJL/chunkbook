@@ -10,4 +10,8 @@ export default defineConfig({
     // 브라우저가 보기에 화면과 API의 주소가 같아서 쿠키가 그대로 오가고 CORS 설정이 필요 없다.
     proxy: { '/api': 'http://localhost:8080' },
   },
+  build: {
+    // 대부분이 React 같은 라이브러리라, 페이지마다 나눠 받게 해도 거의 줄지 않는다.
+    chunkSizeWarningLimit: 600,
+  },
 });

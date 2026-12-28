@@ -30,6 +30,14 @@ public interface ScriptRepository extends JpaRepository<Script, Long> {
 			""")
 	List<ScriptListItem> findListItems(Long userId, Long cursor, Limit limit);
 
+	/** 최근에 본 지문부터 준다. 만들고 아직 열지 않은 지문은 만든 때를 본 때로 친다. */
+	@Query("""
+			select s from Script s
+			where s.user.id = :userId
+			order by coalesce(s.lastViewedAt, s.createdAt) desc, s.id desc
+			""")
+	List<Script> findRecentlyViewed(Long userId, Limit limit);
+
 	/** 엔티티를 고쳐서 저장하면 updatedAt도 바뀐다. 보기만 했으니 이 값만 바꾸는 쿼리를 따로 쓴다. */
 	@Modifying
 	@Query("update Script s set s.lastViewedAt = :viewedAt where s.id = :id")

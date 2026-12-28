@@ -1,7 +1,6 @@
 package com.chunkbook.expression;
 
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +8,7 @@ import java.util.Map;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.chunkbook.common.KoreaDate;
 import com.chunkbook.common.TextUtils;
 import com.chunkbook.review.ReviewResult;
 import com.chunkbook.script.Script;
@@ -41,8 +41,6 @@ public class Expression {
 
 	/** 레벨이 이만큼이면 며칠 뒤에 다시 볼지. */
 	private static final Map<Integer, Integer> DAYS_UNTIL_REVIEW = Map.of(1, 1, 2, 3, 3, 7, 4, 14, 5, 30);
-
-	private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -139,7 +137,7 @@ public class Expression {
 
 	/** 며칠 뒤의 0시. 밤에 외운 카드도 그날 아침부터 나오게 시간은 버린다. */
 	private static Instant daysLater(int days, Instant now) {
-		return now.atZone(KOREA).toLocalDate().plusDays(days).atStartOfDay(KOREA).toInstant();
+		return KoreaDate.startOf(KoreaDate.at(now).plusDays(days));
 	}
 
 	/**

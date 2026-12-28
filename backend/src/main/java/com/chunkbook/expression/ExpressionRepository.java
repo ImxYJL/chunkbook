@@ -36,6 +36,17 @@ public interface ExpressionRepository extends JpaRepository<Expression, Long> {
 	List<Expression> findByScript(Long userId, Long scriptId);
 
 	/**
+	 * 오늘 보여 줄 표현을 아무거나 고른다. random()으로 섞으면 부를 때마다 바뀌므로, id에 날짜를 붙여서
+	 * 뒤섞은 값(md5)의 순서로 준다. 하루 동안은 순서가 그대로이고 날짜가 바뀌면 순서도 바뀐다.
+	 */
+	@Query("""
+			select e from Expression e
+			where e.user.id = :userId and e.type in :types
+			order by md5(concat(cast(e.id as string), :date))
+			""")
+	List<Expression> findPicksOfDay(Long userId, Collection<ExpressionType> types, String date, Limit limit);
+
+	/**
 	 * 단어장 목록. cursor보다 먼저 만든 표현을 최근 것부터 준다.
 	 * scriptId가 null이면 지문으로 거르지 않는다. withoutScript가 true면 출처와 예문 모두 지문에 연결되지 않은 것만 준다.
 	 */

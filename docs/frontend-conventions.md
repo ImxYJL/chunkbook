@@ -26,7 +26,8 @@ src/
 ├── store/          # zustand. 토스트처럼 여러 화면이 같이 쓰는 화면 상태
 ├── constants/      # 여러 파일이 쓰는 상수
 ├── utils/          # 순수 함수
-└── lib/            # axios 인스턴스, queryClient, cn
+├── lib/            # axios 인스턴스, queryClient, cn
+└── router.ts       # 주소와 페이지 연결
 ```
 
 - 의존 방향은 `pages → components → queries → apis → types`다. `components/`는 `pages/`를 import하지 않는다. 페이지 컴포넌트를 다른 곳에서도 쓰게 되면 `components/`로 옮긴다.
@@ -51,7 +52,7 @@ src/
 - **파일은 도메인별로 합치고, 훅은 하는 일마다 나눈다.** 조회와 변경을 한 파일에 두면 무엇이 무엇을 무효화하는지 같이 보인다. 여러 mutation을 한 훅으로 묶어 돌려주지는 않는다.
 - 쿼리 키는 `queryKeys.ts`에 모은다. 표현을 저장하면 지문 상세와 카드 장수도 바뀌어서 다른 도메인의 키도 자주 쓴다.
 - 훅의 `onSuccess`에는 캐시 갱신처럼 **어디서 불러도 필요한 일**만 둔다. 페이지 이동, 모달 닫기, 성공 토스트는 부르는 컴포넌트에서 `mutate(값, { onSuccess })`로 한다.
-- 실패 토스트는 `queryClient`의 `MutationCache`에서 한 번만 처리한다. 다르게 보여 줄 때만 따로 쓴다.
+- 실패 토스트는 `queryClient`의 `MutationCache`에서 한 번만 처리한다. 폼처럼 에러를 화면에 직접 보여 줄 때는 훅에 `meta: { showsOwnError: true }`를 넣어 토스트를 끈다.
 - `staleTime`은 `queryClient` 기본값을 쓰고, 다른 값이 필요하면 이유를 적는다.
 
 ```ts
@@ -75,6 +76,18 @@ export const useDeleteScript = () => {
   });
 };
 ```
+
+## 로그인 상태
+
+- 지금 로그인한 유저는 `useMe` 하나로만 안다. `undefined`는 아직 모름, `null`은 로그인하지 않음이다.
+- 로그인해야 볼 수 있는 페이지는 `router.ts`에서 `AppLayout` 안에, 로그인하기 전의 페이지는 `GuestLayout` 안에 둔다. 두 틀이 `useMe`를 보고 있다가 알맞은 화면으로 보내므로, 페이지마다 로그인했는지 확인하지 않는다.
+- 유저가 바뀌면(로그인, 로그아웃) 앞 사람의 데이터가 보이지 않게 캐시를 비운다. `authQueries.ts`가 한다.
+
+## 폼과 에러
+
+- 입력 검사는 서버가 한다. 화면은 서버가 준 문구를 그대로 보여 준다. 길이 제한 같은 규칙을 양쪽에 두면 한쪽만 고치기 쉽다.
+- 어느 칸이 틀렸는지 아는 에러(`fieldErrors`)는 `TextField` 아래에, 나머지는 `FormError`로 버튼 위에 보여 준다. 다시 입력하기 시작하면 지운다.
+- 조회가 실패했는데 보여 줄 데이터가 없으면 `ErrorPage`로 바뀐다. 페이지마다 에러 화면을 만들지 않는다.
 
 ## TypeScript
 
@@ -101,6 +114,11 @@ export const useDeleteScript = () => {
 
 - Tailwind를 쓰고, 조건부 클래스는 `cn`으로 합친다. variant는 `BUTTON_VARIANT`처럼 객체로 둔다.
 - 색은 CSS 변수로만 쓴다.
+
+## 자동으로 맞춰지는 것
+
+- 줄바꿈, 따옴표, Tailwind 클래스 순서는 Prettier가 맞춘다: `npm run format`.
+- `interface`와 `any`, default export, `function` 선언은 oxlint가 막는다: `npm run lint`.
 
 ## 주석
 

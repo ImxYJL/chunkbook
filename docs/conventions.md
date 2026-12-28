@@ -25,7 +25,7 @@
 - 연관관계는 단방향 `@ManyToOne(fetch = LAZY)`부터 시작한다. enum은 `@Enumerated(EnumType.STRING)`, 시간은 `Instant`.
 - 내 데이터를 찾을 때는 항상 유저 조건을 같이 건다: `findByIdAndUserId`. 없으면 404.
 - 테이블은 Flyway로만 바꾼다. main에 들어간 마이그레이션 파일은 고치지 않고 새 파일을 만든다.
-- 규칙이 있는 코드(합치기, 채점)에는 테스트를 쓴다. 테스트 이름은 `@DisplayName`에 한국어로 적는다.
+- 규칙이 있는 코드(합치기, 채점)에는 테스트를 쓴다. 기대값과 쓰는 방법은 `test-checklist.md`에 있다. 테스트 이름은 `@DisplayName`에 한국어로 적는다.
 
 ## 프론트
 

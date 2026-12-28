@@ -37,6 +37,13 @@ class SchemaTest {
 	}
 
 	@Test
+	@DisplayName("같은 이메일로 두 번 가입할 수 없다")
+	void duplicateEmail() {
+		assertThatThrownBy(() -> insertUser("me@example.com"))
+				.isInstanceOf(DuplicateKeyException.class);
+	}
+
+	@Test
 	@DisplayName("새 표현은 레벨 1, 체크 0이고 바로 복습 대상이다")
 	void expressionDefaults() {
 		Boolean ok = jdbc.queryForObject("""

@@ -14,7 +14,7 @@
 
 ## 백엔드
 
-- 패키지는 기능별로 나눈다: `user`, `script`, `expression`, `review`. 그 안에 Controller, Service, Repository, 엔티티, DTO를 둔다.
+- 패키지는 기능별로 나눈다: `auth`, `user`, `script`, `expression`, `review`. 그 안에 Controller, Service, Repository, 엔티티, DTO를 둔다. 에러 응답처럼 여러 기능이 같이 쓰는 것만 `common`에 둔다.
 - Controller는 요청을 받고 응답을 주기만 한다. 규칙과 `@Transactional`은 Service에 둔다.
 - **로그인 정보는 Controller까지만 안다.** Controller가 `@AuthenticationPrincipal`로 유저를 받아 `userId`만 Service에 넘긴다. Service와 Repository는 Spring Security를 import하지 않는다. 그래야 인증 방식이 바뀌어도 나머지 코드가 그대로다.
 - Service는 클래스 하나로 쓴다. 구현이 둘 이상 필요해지기 전에는 인터페이스와 `ServiceImpl`로 나누지 않는다.

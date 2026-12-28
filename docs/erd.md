@@ -99,10 +99,10 @@ erDiagram
 - phrasal_kind는 type이 PHRASAL_VERB일 때만.
 - 같은 표현 저장 시 오류 대신 합치기: 첫 출처는 source_en/ko, 두 번째부터는 example에 추가. 동시 요청은 unique 위반 예외를 잡아 다시 합치기. 예외가 난 트랜잭션은 더 쓸 수 없으니 새 트랜잭션에서 다시 한다.
 - 지문 있는 표현에는 expression_tag를 달지 않음(지문 태그로 검색).
-- 채점: KNOWN → level +1(최대 5), UNKNOWN → level 1과 check_count +1, PASS → level 유지하고 내일 다시. next_review_at 같이 갱신.
+- 채점: KNOWN → 복습할 때가 된 카드(next_review_at이 지남)만 level +1(최대 5)이고 아니면 그대로, UNKNOWN → level 1과 check_count +1, PASS → level 유지하고 내일 다시. next_review_at 같이 갱신.
 - 단어장 체크(source=CHECK, result=UNKNOWN)는 check_count만 올리고 level, next_review_at, 잔디에 영향 없음.
 - 잔디: source=FLASHCARD 기록만 날짜별로 셈.
-- 체크 취소가 생기면: 최근 CHECK 로그 1줄 삭제 + check_count -1, 한 트랜잭션.
+- 표현 수정에서 별을 줄이면: 줄인 만큼 최근 CHECK 로그를 지우고 check_count를 줄인다. 늘리면 CHECK 로그도 같이 남긴다. 한 트랜잭션. FLASHCARD 로그는 잔디라서 지우지 않는다.
 - 모든 조회, 수정, 삭제에 로그인 유저 조건(`findByIdAndUserId`), 남의 것은 404.
 - script 열람 시 last_viewed_at은 별도 쿼리로 갱신(updated_at 안 건드리게).
 

@@ -65,6 +65,10 @@
     @apply max-lg:overflow-hidden;
   }
 
+  button {
+    touch-action: manipulation; /* 아이패드에서 빠르게 두 번 눌러도 화면이 확대되지 않게 */
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }

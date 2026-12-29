@@ -49,7 +49,7 @@ jobs:
   image:
     if: github.event_name == 'push'
     needs: [backend-test, frontend-test]
-    runs-on: ubuntu-24.04-arm # 오라클 A1 서버와 맥이 모두 ARM이다
+    runs-on: ubuntu-latest # 서버(E2 Micro)와 같은 x86. ARM인 A1로 옮기면 ubuntu-24.04-arm으로 바꾼다
     permissions:
       contents: read
       packages: write

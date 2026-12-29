@@ -64,5 +64,6 @@
 - 이메일 인증, 비밀번호 찾기, 소셜 로그인, 2단계 인증, 탈퇴는 넣지 않았다. 실제로 유저를 받기 전에 비밀번호 찾기와 탈퇴부터 다시 본다.
 
 **배포할 때 할 일**
-- nginx가 `X-Forwarded-Proto`를 보내고, 앱에 `server.forward-headers-strategy=native`를 넣는다. 그래야 https로 접속했다는 것을 앱이 알고 쿠키에 `Secure`를 붙인다.
-- 로그인 시도 횟수 제한을 nginx에 건다. 지금은 비밀번호를 계속 틀려도 막지 않는다.
+- (12-29 완료) nginx가 `X-Forwarded-Proto`를 보내고, 앱에 `server.forward-headers-strategy=native`를 넣는다. 그래야 https로 접속했다는 것을 앱이 알고 쿠키에 `Secure`를 붙인다.
+- (12-29 완료) 로그인 시도 횟수 제한을 nginx에 건다. 한 IP에서 로그인과 가입을 합쳐 1분에 10번까지다. `npm run dev`로 켤 때는 nginx가 없어서 걸리지 않는다.
+- 서버에 https를 붙인다. 붙이기 전에는 밖에서 접속하게 열지 않는다. 비밀번호가 그대로 보인다.

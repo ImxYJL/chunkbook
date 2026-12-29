@@ -1,6 +1,7 @@
 package com.chunkbook.expression;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,19 +59,34 @@ public class ExpressionService {
 		return ExpressionResponse.from(findMyExpression(userId, expressionId));
 	}
 
-	/** 새 표현이면 만들고, 이미 있는 표현이면 문장만 더한다. */
 	@Transactional
 	public SaveExpressionResponse saveExpression(Long userId, SaveExpressionRequest request) {
-		if (request.scriptId() != null && request.sourceEn() == null) {
-			throw new ApiException("sourceEn", "지문에서 저장할 때는 출처 문장이 필요해요.");
-		}
-		validatePhrasalKind(request.type(), request.phrasalKind());
-		validateHasSentence(request.sourceEn(), request.examples());
+		validate(request, "");
 
 		User user = userRepository.findWithLockById(userId).orElseThrow();
-		Script script = request.scriptId() == null ? null : findMyScript(userId, request.scriptId());
+		return save(user, request);
+	}
 
-		Optional<Expression> saved = expressionRepository.findSame(userId, request.textEn());
+	/** 보낸 순서대로 저장한다. 하나라도 저장할 수 없으면 예외가 나고, 앞에서 저장한 것도 모두 취소된다(롤백). */
+	@Transactional
+	public BulkSaveResponse saveExpressions(Long userId, List<SaveExpressionRequest> requests) {
+		for (int i = 0; i < requests.size(); i++) {
+			validate(requests.get(i), "expressions[" + i + "].");
+		}
+
+		User user = userRepository.findWithLockById(userId).orElseThrow();
+		List<SaveExpressionResponse> items = new ArrayList<>();
+		for (SaveExpressionRequest request : requests) {
+			items.add(save(user, request));
+		}
+		return new BulkSaveResponse(items);
+	}
+
+	/** 새 표현이면 만들고, 이미 있는 표현이면 문장만 더한다. */
+	private SaveExpressionResponse save(User user, SaveExpressionRequest request) {
+		Script script = request.scriptId() == null ? null : findMyScript(user.getId(), request.scriptId());
+
+		Optional<Expression> saved = expressionRepository.findSame(user.getId(), request.textEn());
 		Expression expression = saved.orElseGet(() -> new Expression(
 				user, request.type(), request.phrasalKind(), request.textEn(), request.meaningKo()));
 		if (request.sourceEn() != null) {
@@ -90,8 +106,8 @@ public class ExpressionService {
 
 	@Transactional
 	public ExpressionResponse updateExpression(Long userId, Long expressionId, UpdateExpressionRequest request) {
-		validatePhrasalKind(request.type(), request.phrasalKind());
-		validateHasSentence(request.sourceEn(), request.examples());
+		validatePhrasalKind(request.type(), request.phrasalKind(), "");
+		validateHasSentence(request.sourceEn(), request.examples(), "");
 
 		userRepository.findWithLockById(userId);
 		Expression expression = findMyExpression(userId, expressionId);
@@ -171,15 +187,24 @@ public class ExpressionService {
 		}
 	}
 
-	private void validatePhrasalKind(ExpressionType type, PhrasalKind phrasalKind) {
+	/** prefix는 에러에 적을 칸 이름 앞에 붙는다. 여러 개를 저장할 때 몇 번째인지 알려 준다. */
+	private void validate(SaveExpressionRequest request, String prefix) {
+		if (request.scriptId() != null && request.sourceEn() == null) {
+			throw new ApiException(prefix + "sourceEn", "지문에서 저장할 때는 출처 문장이 필요해요.");
+		}
+		validatePhrasalKind(request.type(), request.phrasalKind(), prefix);
+		validateHasSentence(request.sourceEn(), request.examples(), prefix);
+	}
+
+	private void validatePhrasalKind(ExpressionType type, PhrasalKind phrasalKind, String prefix) {
 		if (phrasalKind != null && type != ExpressionType.PHRASAL_VERB) {
-			throw new ApiException("phrasalKind", "구동사일 때만 고를 수 있어요.");
+			throw new ApiException(prefix + "phrasalKind", "구동사일 때만 고를 수 있어요.");
 		}
 	}
 
-	private void validateHasSentence(String sourceEn, List<ExampleRequest> examples) {
+	private void validateHasSentence(String sourceEn, List<ExampleRequest> examples, String prefix) {
 		if (sourceEn == null && examples.isEmpty()) {
-			throw new ApiException("examples", "예문을 하나는 입력해 주세요.");
+			throw new ApiException(prefix + "examples", "예문을 하나는 입력해 주세요.");
 		}
 	}
 

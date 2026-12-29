@@ -85,7 +85,10 @@ export const ScriptContent = ({ script }: ScriptContentProps) => {
       )}
       <div
         ref={bodyRef}
-        className="relative mt-3 flex flex-col gap-6 selection:bg-selection"
+        className={cn(
+          'relative flex flex-col gap-6 selection:bg-selection',
+          hasTranslation ? 'mt-3' : 'mt-5',
+        )}
       >
         {Array.from({ length: rowCount }, (_, index) => (
           <div

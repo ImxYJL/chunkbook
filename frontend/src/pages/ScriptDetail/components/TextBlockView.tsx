@@ -24,9 +24,13 @@ export const TextBlockView = ({
 
   return (
     <Tag
+      data-bullet={block.bullet}
       className={cn(
         'text-[17px] leading-[1.95] whitespace-pre-line lg:text-lg lg:leading-loose',
         block.isHeading && 'font-bold',
+        // 점이나 번호를 글과 따로 그려야 고른 글자에 섞이지 않는다
+        block.bullet &&
+          'relative pl-6.5 before:absolute before:left-0 before:content-[attr(data-bullet)]',
         className,
       )}
       {...props}

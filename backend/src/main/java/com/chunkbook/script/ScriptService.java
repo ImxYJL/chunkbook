@@ -11,6 +11,7 @@ import com.chunkbook.common.ApiException;
 import com.chunkbook.common.ErrorCode;
 import com.chunkbook.common.PageResponse;
 import com.chunkbook.expression.ExpressionRepository;
+import com.chunkbook.tag.TagService;
 import com.chunkbook.user.User;
 import com.chunkbook.user.UserRepository;
 
@@ -23,21 +24,23 @@ public class ScriptService {
 	private final ScriptRepository scriptRepository;
 	private final ExpressionRepository expressionRepository;
 	private final UserRepository userRepository;
+	private final TagService tagService;
 
-	/** cursor는 앞 쪽의 마지막 지문 id다. 첫 쪽이면 null이다. */
+	/** cursor는 앞 쪽의 마지막 지문 id다. 첫 쪽이면 null이다. tagId가 null이면 모든 지문을 준다. */
 	@Transactional(readOnly = true)
-	public PageResponse<ScriptListItem> getScripts(Long userId, Long cursor, int limit) {
+	public PageResponse<ScriptListItem> getScripts(Long userId, Long tagId, Long cursor, int limit) {
 		long beforeId = cursor == null ? Long.MAX_VALUE : cursor;
-		List<ScriptListItem> scripts = scriptRepository.findListItems(userId, beforeId, Limit.of(limit + 1));
+		List<ScriptListItem> scripts = scriptRepository.findListItems(userId, tagId, beforeId, Limit.of(limit + 1));
 		return PageResponse.of(scripts, limit, ScriptListItem::id);
 	}
 
 	@Transactional
 	public ScriptResponse createScript(Long userId, ScriptRequest request) {
-		// 유저를 실제로 조회하지 않고 id만 아는 객체를 받는다. user_id 컬럼에 넣을 값만 있으면 된다.
-		User user = userRepository.getReferenceById(userId);
-		Script script = scriptRepository.save(
-				new Script(user, request.title(), request.emoji(), request.bodyMd(), request.translationKo()));
+		User user = userRepository.findWithLockById(userId).orElseThrow();
+		Script script = new Script(user, request.title(), request.emoji(), request.bodyMd(), request.translationKo());
+		script.changeTags(tagService.findOrCreateTags(user, request.tags()));
+
+		scriptRepository.save(script);
 		return ScriptResponse.from(script, List.of());
 	}
 
@@ -51,8 +54,10 @@ public class ScriptService {
 
 	@Transactional
 	public ScriptResponse updateScript(Long userId, Long scriptId, ScriptRequest request) {
+		User user = userRepository.findWithLockById(userId).orElseThrow();
 		Script script = findMyScript(userId, scriptId);
 		script.edit(request.title(), request.emoji(), request.bodyMd(), request.translationKo());
+		script.changeTags(tagService.findOrCreateTags(user, request.tags()));
 
 		// updatedAt은 DB에 저장할 때 바뀐다. 응답에 바뀐 시간을 담으려고 지금 저장한다.
 		scriptRepository.flush();

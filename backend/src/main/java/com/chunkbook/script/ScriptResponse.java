@@ -5,13 +5,14 @@ import java.util.List;
 
 import com.chunkbook.expression.Expression;
 import com.chunkbook.expression.ExpressionType;
+import com.chunkbook.tag.TagResponse;
 
-public record ScriptResponse(Long id, String title, String emoji, String bodyMd, String translationKo,
-		List<ScriptExpression> expressions, Instant createdAt, Instant updatedAt) {
+public record ScriptResponse(Long id, String title, String emoji, List<TagResponse> tags, String bodyMd,
+		String translationKo, List<ScriptExpression> expressions, Instant createdAt, Instant updatedAt) {
 
 	public static ScriptResponse from(Script script, List<Expression> expressions) {
-		return new ScriptResponse(script.getId(), script.getTitle(), script.getEmoji(), script.getBodyMd(),
-				script.getTranslationKo(),
+		return new ScriptResponse(script.getId(), script.getTitle(), script.getEmoji(),
+				TagResponse.listOf(script.getTags()), script.getBodyMd(), script.getTranslationKo(),
 				expressions.stream().map(expression -> ScriptExpression.from(expression, script)).toList(),
 				script.getCreatedAt(), script.getUpdatedAt());
 	}

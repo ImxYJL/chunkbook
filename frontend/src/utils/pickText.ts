@@ -1,3 +1,5 @@
+import type { ExpressionType } from '@/types/expression';
+
 /** start번째 글자부터 end번째 글자 앞까지. */
 export type TextRange = { start: number; end: number };
 
@@ -10,7 +12,7 @@ const sentenceSegmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
 const isWordCharacter = (character: string | undefined) =>
   character !== undefined && WORD_CHARACTER.test(character);
 
-const toOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+export const toOneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** 글을 문장으로 나눈다. 줄이 바뀌는 곳에서도 나뉜다. */
 const splitSentences = (text: string): TextRange[] => {
@@ -66,6 +68,10 @@ export const pickExpression = (text: string, range: TextRange) => {
     sourceEn: toOneLine(`${before}**${picked}**${after}`),
   };
 };
+
+/** 표현의 종류를 짐작한다. 한 단어면 단어, 아니면 청크다. */
+export const guessType = (textEn: string): ExpressionType =>
+  textEn.includes(' ') ? 'CHUNK' : 'WORD';
 
 /** 고른 글자가 들어 있는 문장 전체를 저장한다. */
 export const pickSentence = (text: string, range: TextRange) => {

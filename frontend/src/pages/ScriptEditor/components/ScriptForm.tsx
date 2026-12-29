@@ -5,14 +5,16 @@ import type { SaveScriptReq } from '@/apis/scriptApi';
 import { Button } from '@/components/common/Button';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormError } from '@/components/common/FormError';
+import { LeaveDialog } from '@/components/common/LeaveDialog';
 import { TextField } from '@/components/common/TextField';
 import { TextTabs } from '@/components/common/TextTabs';
 import { PAGE_PATH } from '@/constants/paths';
 import { useGoBack } from '@/hooks/useGoBack';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { useDeleteScript, useSaveScript } from '@/queries/scriptQueries';
 import type { Script } from '@/types/script';
 import { getFieldErrorMessage } from '@/utils/error';
-import { useLeaveGuard } from '../hooks/useLeaveGuard';
+import { findExpressions } from '@/utils/findExpressions';
 import { BodyField } from './BodyField';
 
 const BODY_TABS = [
@@ -30,6 +32,15 @@ const toFormValues = (script?: Script): ScriptFormValues => ({
   bodyMd: script?.bodyMd ?? '',
   translationKo: script?.translationKo ?? '',
 });
+
+/** 이번에 새로 표시한 표현이 있는지. 전에 비워 두고 넘어간 것은 다시 묻지 않는다. */
+const hasNewMarks = (saved: Script, previous?: Script) => {
+  const getTexts = (script: Script) =>
+    findExpressions(script).map(({ textEn }) => textEn.toLowerCase());
+
+  const previousTexts = previous ? getTexts(previous) : [];
+  return getTexts(saved).some((text) => !previousTexts.includes(text));
+};
 
 type ScriptFormProps = {
   /** 고칠 지문. 없으면 새로 만든다. */
@@ -70,10 +81,20 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
     const req = { ...values, tags: values.tags.split(',') };
 
     saveScript(req, {
-      onSuccess: ({ id }) => {
+      onSuccess: async (saved) => {
         allowLeave();
-        if (script) goBack();
-        else navigate(PAGE_PATH.script.detail(id), { replace: true });
+        const hasNew = hasNewMarks(saved, script);
+        const foundPath = PAGE_PATH.script.foundExpressions(saved.id);
+
+        // 찾은 표현을 닫거나 뒤로 가면 지문이 나와야 한다. 고칠 때는 편집 화면 앞에 지문이 있어서
+        // 그 자리에 열면 되고, 새로 만들 때는 지문부터 열어 둔다.
+        if (script) {
+          if (hasNew) navigate(foundPath, { replace: true });
+          else goBack();
+          return;
+        }
+        await navigate(PAGE_PATH.script.detail(saved.id), { replace: true });
+        if (hasNew) navigate(foundPath);
       },
       onError: (saveError) => {
         // 모바일에서는 본문과 해석 중 하나만 보인다. 틀린 쪽을 보여 준다.
@@ -155,6 +176,7 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
           <div className="flex flex-1 gap-5 max-lg:-mt-3.5">
             <BodyField
               label="영어 본문"
+              placeholder="**볼드**는 표현, ==형광펜==은 외울 문장으로 찾아 줘요."
               value={values.bodyMd}
               onChange={(event) => handleChange('bodyMd', event.target.value)}
               errorMessage={getFieldErrorMessage(error, 'bodyMd')}
@@ -190,14 +212,7 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
           onCancel={() => setIsAskingDelete(false)}
         />
       )}
-      {blocker.state === 'blocked' && (
-        <ConfirmDialog
-          message="저장하지 않고 나갈까요?"
-          confirmLabel="나가기"
-          onConfirm={blocker.proceed}
-          onCancel={blocker.reset}
-        />
-      )}
+      <LeaveDialog blocker={blocker} />
     </form>
   );
 };

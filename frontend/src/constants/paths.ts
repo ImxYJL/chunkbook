@@ -8,6 +8,7 @@ export const PAGE_PATH = {
     new: '/scripts/new',
     detail: (id: number | ':id') => `/scripts/${id}`,
     edit: (id: number | ':id') => `/scripts/${id}/edit`,
+    foundExpressions: (id: number | ':id') => `/scripts/${id}/found-expressions`,
   },
   expression: {
     list: '/expressions',
@@ -36,6 +37,7 @@ export const API_ENDPOINT = {
   expression: {
     list: '/expressions',
     detail: (id: number) => `/expressions/${id}`,
+    bulk: '/expressions/bulk',
     checks: '/expressions/checks',
   },
   review: {

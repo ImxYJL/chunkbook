@@ -9,6 +9,8 @@ import {
 export type MarkedSegment = TextSegment & {
   /** 누르면 열리는 표현. 저장한 표현이 아니면 null. */
   expressionId: number | null;
+  /** 문장째 저장한 표현. 저장한 문장이 아니면 null. */
+  sentenceId: number | null;
 };
 
 export type MarkedBlock = Omit<TextBlock, 'segments'> & {
@@ -37,7 +39,8 @@ const toPattern = (sentence: string) => {
 const isSameMark = (a: MarkedSegment, b: MarkedSegment) =>
   a.isBold === b.isBold &&
   a.highlightIndex === b.highlightIndex &&
-  a.expressionId === b.expressionId;
+  a.expressionId === b.expressionId &&
+  a.sentenceId === b.sentenceId;
 
 /**
  * 본문에 저장한 표현을 표시한다. 문장의 **로 감싼 부분은 누를 수 있는 표현이 되고,
@@ -77,8 +80,9 @@ export const markExpressions = (
         const marked = {
           text: character,
           isBold: segment.isBold,
-          highlightIndex: segment.highlightIndex ?? sentenceIds[index],
+          highlightIndex: segment.highlightIndex,
           expressionId: expressionIds[index],
+          sentenceId: sentenceIds[index],
         };
         const previous = segments.at(-1);
         if (previous && isSameMark(previous, marked)) previous.text += character;

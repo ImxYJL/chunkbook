@@ -26,5 +26,14 @@ export const getFieldErrorMessage = (error: unknown, field: string) =>
     (fieldError) => fieldError.field.replace(/\[\d+\]$/, '') === field,
   )?.message;
 
+/** 여러 개를 한 번에 보냈을 때 몇 번째가 왜 틀렸는지. "expressions[3].meaningKo"처럼 온다. */
+export const getItemErrors = (error: unknown, list: string) =>
+  (getErrorRes(error)?.fieldErrors ?? [])
+    .filter(({ field }) => field.startsWith(`${list}[`))
+    .map(({ field, message }) => ({
+      index: parseInt(field.slice(list.length + 1)),
+      message,
+    }));
+
 export const hasFieldErrors = (error: unknown) =>
   !!getErrorRes(error)?.fieldErrors.length;

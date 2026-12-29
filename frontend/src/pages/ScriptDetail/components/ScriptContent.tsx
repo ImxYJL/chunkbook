@@ -4,9 +4,14 @@ import { TagList } from '@/components/script/TagList';
 import { useExpressionPanel } from '@/hooks/useExpressionPanel';
 import { cn } from '@/lib/cn';
 import type { Script } from '@/types/script';
-import { getPlainText, parseMarkdown } from '@/utils/markdown';
+import { getPairedText, getPlainText, parseMarkdown } from '@/utils/markdown';
 import { markExpressions } from '@/utils/markExpressions';
-import { pickExpression, pickSentence, pickTranslation } from '@/utils/pickText';
+import {
+  guessType,
+  pickExpression,
+  pickSentence,
+  pickTranslation,
+} from '@/utils/pickText';
 import type { TextSelection } from '../hooks/useTextSelection';
 import { type PickKind, SelectionToolbar } from './SelectionToolbar';
 import { TextBlockView } from './TextBlockView';
@@ -16,12 +21,6 @@ const VIEW_TABS = [
   { value: 'ko', label: '한국어' },
   { value: 'both', label: '나란히' },
 ] as const;
-
-/** 저장 폼에 미리 골라 둘 종류. 한 단어면 단어, 아니면 청크이고 폼에서 바꿀 수 있다. */
-const getDefaultType = (kind: PickKind, textEn: string) => {
-  if (kind === 'sentence') return 'SENTENCE';
-  return textEn.includes(' ') ? 'CHUNK' : 'WORD';
-};
 
 type ScriptContentProps = {
   script: Script;
@@ -51,14 +50,12 @@ export const ScriptContent = ({ script }: ScriptContentProps) => {
         : pickSentence(textEn, range);
     if (!picked) return;
 
-    // 문단 수가 다르면 어느 문단이 짝인지 알 수 없다
-    const textKo =
-      enBlocks.length === koBlocks.length ? getPlainText(koBlocks[blockIndex]) : '';
+    const textKo = getPairedText(enBlocks, koBlocks, blockIndex);
     const translation = pickTranslation(textEn, textKo, range);
 
     openDraft({
       ...picked,
-      type: getDefaultType(kind, picked.textEn),
+      type: kind === 'sentence' ? 'SENTENCE' : guessType(picked.textEn),
       phrasalKind: null,
       meaningKo: kind === 'sentence' ? translation : '',
       scriptId: script.id,

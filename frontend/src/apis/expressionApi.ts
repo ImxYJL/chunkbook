@@ -65,6 +65,16 @@ export const createExpressionApi = async (
   return data;
 };
 
+/** 하나라도 저장할 수 없으면 모두 저장하지 않는다. 결과는 보낸 순서대로 온다. */
+export const bulkCreateExpressionsApi = async (
+  expressions: CreateExpressionReq[],
+): Promise<{ items: CreateExpressionRes[] }> => {
+  const { data } = await axiosInstance.post(API_ENDPOINT.expression.bulk, {
+    expressions,
+  });
+  return data;
+};
+
 export const updateExpressionApi = async (
   id: number,
   req: UpdateExpressionReq,

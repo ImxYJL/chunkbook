@@ -2,6 +2,11 @@ import { API_ENDPOINT } from '@/constants/paths';
 import { axiosInstance } from '@/lib/axios';
 import type { Script, ScriptItem } from '@/types/script';
 
+/** 지문 목록에서 거르는 조건. */
+export type ScriptFilter = {
+  tagId?: number;
+};
+
 export type GetScriptsRes = {
   items: ScriptItem[];
   nextCursor: string | null;
@@ -11,15 +16,18 @@ export type GetScriptsRes = {
 export type SaveScriptReq = {
   title: string;
   emoji: string;
+  /** 태그 이름. 빈 이름과 앞뒤 공백은 서버가 지운다. */
+  tags: string[];
   bodyMd: string;
   translationKo: string;
 };
 
 export const getScriptsApi = async (
+  filter: ScriptFilter,
   cursor: string | null,
 ): Promise<GetScriptsRes> => {
   const { data } = await axiosInstance.get(API_ENDPOINT.script.list, {
-    params: { cursor },
+    params: { ...filter, cursor },
   });
   return data;
 };

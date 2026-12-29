@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { TextTabs } from '@/components/common/TextTabs';
+import { TagList } from '@/components/script/TagList';
 import { useExpressionPanel } from '@/hooks/useExpressionPanel';
 import { cn } from '@/lib/cn';
 import type { Script } from '@/types/script';
@@ -71,6 +72,9 @@ export const ScriptContent = ({ script }: ScriptContentProps) => {
       <h1 className="mt-2 text-[25px] leading-[1.35] font-bold tracking-[-0.03em] lg:mt-3.5 lg:text-3xl lg:leading-[1.35]">
         {script.title}
       </h1>
+      {script.tags.length > 0 && (
+        <TagList tags={script.tags} className="mt-2.5 lg:mt-3" />
+      )}
       {hasTranslation && (
         <TextTabs
           options={VIEW_TABS}

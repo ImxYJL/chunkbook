@@ -4,6 +4,7 @@ export const PAGE_PATH = {
   signup: '/signup',
   script: {
     list: '/scripts',
+    listOfTag: (tagId: number) => `/scripts?tagId=${tagId}`,
     new: '/scripts/new',
     detail: (id: number | ':id') => `/scripts/${id}`,
     edit: (id: number | ':id') => `/scripts/${id}/edit`,
@@ -31,6 +32,7 @@ export const API_ENDPOINT = {
     list: '/scripts',
     detail: (id: number) => `/scripts/${id}`,
   },
+  tag: '/tags',
   expression: {
     list: '/expressions',
     detail: (id: number) => `/expressions/${id}`,

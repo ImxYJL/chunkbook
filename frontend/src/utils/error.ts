@@ -20,9 +20,11 @@ export const isTemporaryError = (error: unknown) =>
 export const getErrorMessage = (error: unknown) =>
   getErrorRes(error)?.message ?? DEFAULT_ERROR_MESSAGE;
 
+/** 목록 안의 값이 틀리면 "tags[2]"처럼 몇 번째인지까지 온다. 칸은 하나라서 번호를 떼고 찾는다. */
 export const getFieldErrorMessage = (error: unknown, field: string) =>
-  getErrorRes(error)?.fieldErrors.find((fieldError) => fieldError.field === field)
-    ?.message;
+  getErrorRes(error)?.fieldErrors.find(
+    (fieldError) => fieldError.field.replace(/\[\d+\]$/, '') === field,
+  )?.message;
 
 export const hasFieldErrors = (error: unknown) =>
   !!getErrorRes(error)?.fieldErrors.length;

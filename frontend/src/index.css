@@ -21,6 +21,16 @@
   --color-selection: #c3cad4;
   --color-chip: #e0e9f5;
   --color-chip-foreground: #47618a;
+  --color-tag-pink: #f6e7ee;
+  --color-tag-pink-foreground: #7d5566;
+  --color-tag-green: #e1f0e6;
+  --color-tag-green-foreground: #456653;
+  --color-tag-yellow: #f2ebd8;
+  --color-tag-yellow-foreground: #6c5c34;
+  --color-tag-purple: #ede8f7;
+  --color-tag-purple-foreground: #64587a;
+  --color-tag-orange: #f7e8e0;
+  --color-tag-orange-foreground: #795643;
   --color-outline: #cbd2db;
   --color-pressed: #d3dae3;
   --color-selected: #e1e7ee;

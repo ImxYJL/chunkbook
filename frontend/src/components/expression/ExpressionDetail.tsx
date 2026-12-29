@@ -1,7 +1,8 @@
 import { ChevronLeft, Pencil, X } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
+import { Chip } from '@/components/common/Chip';
+import { TagList } from '@/components/script/TagList';
 import { EXPRESSION_TYPE_LABEL, PHRASAL_KIND_LABEL } from '@/constants/expression';
 import { PAGE_PATH } from '@/constants/paths';
 import { cn } from '@/lib/cn';
@@ -22,11 +23,7 @@ const getSentences = ({ sourceEn, sourceKo, examples }: Expression) => {
   );
 };
 
-const Chip = ({ children }: { children: ReactNode }) => (
-  <span className="rounded-full bg-chip px-2.5 text-[13px] font-medium text-chip-foreground">
-    {children}
-  </span>
-);
+const TYPE_CHIP_STYLE = 'bg-chip text-chip-foreground';
 
 type ExpressionDetailProps = {
   /** 아직 불러오는 중이면 undefined. 그동안에도 닫을 수 있게 버튼은 보여 준다. */
@@ -84,11 +81,23 @@ export const ExpressionDetail = ({
         <dl className="mt-7 grid grid-cols-[72px_minmax(0,1fr)] gap-y-2.5 border-t border-border pt-4.5 text-sm leading-[26px] [&_dt]:text-muted">
           <dt>종류</dt>
           <dd className="flex gap-1.5">
-            <Chip>{EXPRESSION_TYPE_LABEL[expression.type]}</Chip>
+            <Chip className={TYPE_CHIP_STYLE}>
+              {EXPRESSION_TYPE_LABEL[expression.type]}
+            </Chip>
             {expression.phrasalKind && (
-              <Chip>{PHRASAL_KIND_LABEL[expression.phrasalKind]}</Chip>
+              <Chip className={TYPE_CHIP_STYLE}>
+                {PHRASAL_KIND_LABEL[expression.phrasalKind]}
+              </Chip>
             )}
           </dd>
+          {expression.tags.length > 0 && (
+            <>
+              <dt>주제</dt>
+              <dd>
+                <TagList tags={expression.tags} />
+              </dd>
+            </>
+          )}
           <dt>모르겠다</dt>
           <dd>
             {expression.checkCount > 0 ? (

@@ -624,6 +624,7 @@ class ExpressionApiTest extends ApiTest {
 		stranger.get("/api/expressions").expectStatus().isUnauthorized();
 		stranger.get("/api/expressions/1").expectStatus().isUnauthorized();
 		stranger.post("/api/expressions", "{}").expectStatus().isUnauthorized();
+		stranger.post("/api/expressions/bulk", "{}").expectStatus().isUnauthorized();
 		stranger.post("/api/expressions/checks", "{}").expectStatus().isUnauthorized();
 		stranger.put("/api/expressions/1", "{}").expectStatus().isUnauthorized();
 		stranger.delete("/api/expressions/1").expectStatus().isUnauthorized();

@@ -16,6 +16,7 @@
 | `GET /api/tags` | 지문에 붙어 있는 태그 목록 |
 | `GET /api/expressions` | 단어장 목록 |
 | `POST /api/expressions` | 표현 저장 (이미 있으면 합치기) |
+| `POST /api/expressions/bulk` | 표현 여러 개 한 번에 저장 |
 | `GET /api/expressions/{id}` | 표현 상세 |
 | `PUT /api/expressions/{id}` | 표현 수정 |
 | `DELETE /api/expressions/{id}` | 표현 삭제 |
@@ -50,7 +51,7 @@
 | `sourceEn`, `sourceKo`, `examples[].en`, `examples[].ko` | 2,000자 |
 | `examples` | 20개 |
 | `checkCount` | 999 |
-| `expressionIds`, `scriptIds` | 100개 |
+| `expressionIds`, `scriptIds`, 한 번에 저장하는 `expressions` | 100개 |
 
 ### 로그인 상태
 
@@ -313,6 +314,34 @@
 8. 예문이 이미 20개면 더 넣지 않는다.
 
 그래서 지문 두 개에서 저장한 표현은 복습 기록 하나를 같이 쓰면서 두 지문에 모두 나온다. 표현 상세의 `script`는 처음 저장한 지문이다.
+
+### `POST /api/expressions/bulk` → 200
+
+지문의 볼드와 형광펜에서 찾은 표현처럼 여러 개를 한 번에 저장한다. `expressions`에는 `POST /api/expressions`의 요청과 같은 모양을 1개부터 100개까지 담는다.
+
+```json
+{
+  "expressions": [
+    {
+      "type": "CHUNK",
+      "textEn": "putting it off",
+      "meaningKo": "계속 미루는",
+      "scriptId": 5,
+      "sourceEn": "I kept **putting it off** because work was crazy.",
+      "sourceKo": "일이 너무 바빠서 계속 미뤘어."
+    }
+  ]
+}
+```
+
+`items`에는 `POST /api/expressions`의 응답과 같은 모양이 보낸 순서대로 온다.
+
+```json
+{ "items": [{ "merged": false, "expression": { "id": 31, "textEn": "putting it off" } }] }
+```
+
+- 합치는 규칙도 하나씩 저장할 때와 같다. 같은 표현이 두 번 들어 있으면 앞의 것이 새로 만들고 뒤의 것은 거기에 합쳐진다.
+- 하나라도 저장할 수 없으면 아무것도 저장하지 않는다. `fieldErrors`의 `field` 앞에는 몇 번째인지가 붙는다. 0부터 세어서 둘째 표현의 뜻이면 `expressions[1].meaningKo`다.
 
 ### `GET /api/expressions/{id}` → 200
 

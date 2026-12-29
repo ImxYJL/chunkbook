@@ -51,6 +51,13 @@ public class ExpressionController {
 		return ResponseEntity.status(response.merged() ? HttpStatus.OK : HttpStatus.CREATED).body(response);
 	}
 
+	/** 여러 개를 한 번에 저장한다. 새로 만든 것과 합친 것이 섞일 수 있어서 상태 코드는 늘 200이다. */
+	@PostMapping("/bulk")
+	public BulkSaveResponse saveExpressions(@AuthenticationPrincipal LoginUser loginUser,
+			@Valid @RequestBody BulkSaveRequest request) {
+		return expressionService.saveExpressions(loginUser.getId(), request.expressions());
+	}
+
 	@GetMapping("/{id}")
 	public ExpressionResponse getExpression(@AuthenticationPrincipal LoginUser loginUser, @PathVariable Long id) {
 		return expressionService.getExpression(loginUser.getId(), id);

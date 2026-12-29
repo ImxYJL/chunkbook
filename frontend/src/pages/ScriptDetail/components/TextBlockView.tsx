@@ -36,13 +36,12 @@ export const TextBlockView = ({
       {...props}
     >
       {block.segments.map(
-        ({ text, isBold, highlightIndex, expressionId }, index) => {
+        ({ text, isBold, highlightIndex, expressionId, sentenceId }, index) => {
+          // 문장째 저장한 표현에도 형광펜을 칠한다. 본문에 이미 칠해져 있으면 그 색을 지킨다.
+          const markerIndex = highlightIndex ?? sentenceId;
           const styles = cn(
             isBold && 'font-extrabold',
-            highlightIndex !== null && [
-              'py-1',
-              MARKERS[highlightIndex % MARKERS.length],
-            ],
+            markerIndex !== null && ['py-1', MARKERS[markerIndex % MARKERS.length]],
           );
 
           if (expressionId === null) {

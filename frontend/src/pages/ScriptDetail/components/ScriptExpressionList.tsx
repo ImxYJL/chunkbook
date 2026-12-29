@@ -1,22 +1,24 @@
 import { ExpressionLink } from '@/components/expression/ExpressionLink';
-import type { ScriptExpression } from '@/types/script';
+import type { Script } from '@/types/script';
+import { FoundExpressionsLink } from './FoundExpressionsLink';
 
 type ScriptExpressionListProps = {
-  expressions: ScriptExpression[];
+  script: Script;
 };
 
 /** PC에서 본문 오른쪽에 보이는 이 지문의 표현. */
-export const ScriptExpressionList = ({ expressions }: ScriptExpressionListProps) => (
+export const ScriptExpressionList = ({ script }: ScriptExpressionListProps) => (
   <section>
     <header className="mb-2 flex min-h-11 items-center justify-between">
       <h2 className="text-[17px] font-bold">이 지문의 표현</h2>
-      <span className="text-sm text-muted">{expressions.length}</span>
+      <span className="text-sm text-muted">{script.expressions.length}</span>
     </header>
-    {expressions.length === 0 && (
+    <FoundExpressionsLink script={script} className="min-h-11 text-[15px]" />
+    {script.expressions.length === 0 && (
       <p className="text-[15px] text-muted">본문에서 글자를 골라 저장해 보세요.</p>
     )}
     <ul className="-mx-3">
-      {expressions.map(({ id, textEn, meaningKo }) => (
+      {script.expressions.map(({ id, textEn, meaningKo }) => (
         <li key={id}>
           <ExpressionLink
             id={id}

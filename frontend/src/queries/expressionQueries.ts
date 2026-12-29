@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
+  bulkCreateExpressionsApi,
   checkExpressionsApi,
   createExpressionApi,
   deleteExpressionApi,
@@ -64,6 +65,21 @@ export const useCreateExpression = () => {
         EXPRESSION_QUERY_KEY.detail(expression.id),
         expression,
       );
+      return refreshLists(queryClient);
+    },
+    meta: { showsOwnError: true },
+  });
+};
+
+/** 여러 개를 한 번에 저장한다. */
+export const useBulkCreateExpressions = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: bulkCreateExpressionsApi,
+    onSuccess: () => {
+      // 이미 있던 표현에 합쳐졌으면 그 표현의 상세도 바뀐다
+      queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
       return refreshLists(queryClient);
     },
     meta: { showsOwnError: true },

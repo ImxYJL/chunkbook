@@ -9,6 +9,7 @@ import { CardScriptsPage } from '@/pages/CardScripts';
 import { CardStartPage } from '@/pages/CardStart';
 import { ErrorPage } from '@/pages/Error';
 import { ExpressionListPage } from '@/pages/ExpressionList';
+import { FoundExpressionsPage } from '@/pages/FoundExpressions';
 import { HomePage } from '@/pages/Home';
 import { LoginPage } from '@/pages/Login';
 import { NotFoundPage } from '@/pages/NotFound';
@@ -47,6 +48,10 @@ const focusRoutes = {
   children: [
     { path: PAGE_PATH.script.new, Component: ScriptNewPage },
     { path: PAGE_PATH.script.edit(':id'), Component: ScriptEditPage },
+    {
+      path: PAGE_PATH.script.foundExpressions(':id'),
+      Component: FoundExpressionsPage,
+    },
     { path: PAGE_PATH.card.scripts, Component: CardScriptsPage },
   ],
 };

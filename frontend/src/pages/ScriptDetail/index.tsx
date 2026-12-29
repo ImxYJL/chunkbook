@@ -6,6 +6,7 @@ import { ExpressionPanel } from '@/components/expression/ExpressionPanel';
 import { PAGE_PATH } from '@/constants/paths';
 import { useGoBack } from '@/hooks/useGoBack';
 import { useScript } from '@/queries/scriptQueries';
+import { FoundExpressionsLink } from './components/FoundExpressionsLink';
 import { ScriptContent } from './components/ScriptContent';
 import { ScriptExpressionList } from './components/ScriptExpressionList';
 
@@ -32,22 +33,28 @@ export const ScriptDetailPage = () => {
         {script && (
           <>
             <ScriptContent script={script} />
-            {/* PC에서는 오른쪽 칸에 목록이 있다 */}
-            <Link
-              to={PAGE_PATH.expression.listOfScript(id)}
-              className="mt-6 flex min-h-14 items-center gap-1 border-t border-border font-semibold lg:hidden"
-            >
-              이 지문의 표현
-              <span className="ml-auto text-sm font-normal text-muted">
-                {script.expressions.length}개
-              </span>
-              <ChevronRight className="size-4 text-muted" />
-            </Link>
+            {/* PC에서는 오른쪽 칸에 있다 */}
+            <div className="mt-6 lg:hidden">
+              <FoundExpressionsLink
+                script={script}
+                className="min-h-14 border-t border-border font-semibold"
+              />
+              <Link
+                to={PAGE_PATH.expression.listOfScript(id)}
+                className="flex min-h-14 items-center gap-1 border-t border-border font-semibold"
+              >
+                이 지문의 표현
+                <span className="ml-auto text-sm font-normal text-muted">
+                  {script.expressions.length}개
+                </span>
+                <ChevronRight className="size-4 text-muted" />
+              </Link>
+            </div>
           </>
         )}
       </main>
       <ExpressionPanel>
-        {script && <ScriptExpressionList expressions={script.expressions} />}
+        {script && <ScriptExpressionList script={script} />}
       </ExpressionPanel>
     </div>
   );

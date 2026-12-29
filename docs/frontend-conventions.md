@@ -15,7 +15,7 @@ src/
 │   ├── scriptQueries.ts
 │   └── expressionQueries.ts
 ├── pages/          # 페이지. 그 페이지만 쓰는 컴포넌트와 훅은 안에 둔다
-│   └── ScriptEditor/
+│   └── ScriptDetail/
 │       ├── components/
 │       ├── hooks/
 │       └── index.tsx
@@ -121,8 +121,10 @@ export const useDeleteScript = () => {
 긴 글을 쓰는 화면은 아래를 지킨다. `ScriptEditor`가 예시다.
 
 - 편집은 캐시가 아니라 새로 받은 글에서 시작한다(`useScriptForEdit`). 다른 기기에서 고친 내용을 예전 글로 덮어쓰지 않게 한다.
-- 고친 것이 있으면 나가기 전에 묻는다(`useLeaveGuard`).
+- 고친 것이 있으면 나가기 전에 묻는다(`useLeaveGuard`, `LeaveDialog`).
 - 저장을 누르면 화면이 바뀔 때까지 `<fieldset disabled>`로 폼을 막는다. 두 번 눌러도 한 번만 저장된다. 실패하면 풀리고 글은 그대로 남는다.
+
+본문에서 찾은 표현에 뜻을 적는 화면(`FoundExpressions`)은 뒤의 둘을 지킨다. 뜻을 열 개 넘게 적다가 잘못 나갈 수 있어서다. 이미 있는 글을 고치는 화면이 아니라서 첫째는 필요 없다.
 
 표현 폼은 칸이 몇 개뿐이라 나가기 전에 묻지 않는다. 나머지 둘은 똑같이 지킨다(`ExpressionView`, `ExpressionForm`).
 

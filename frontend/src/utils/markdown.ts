@@ -54,6 +54,13 @@ const marked = new Marked({
 export const getPlainText = ({ segments }: TextBlock) =>
   segments.map(({ text }) => text).join('');
 
+/** 짝이 되는 한국어 문단의 글. 문단 수가 다르면 어느 문단이 짝인지 알 수 없어서 비워 둔다. */
+export const getPairedText = (
+  enBlocks: TextBlock[],
+  koBlocks: TextBlock[],
+  blockIndex: number,
+) => (enBlocks.length === koBlocks.length ? getPlainText(koBlocks[blockIndex]) : '');
+
 /**
  * 지문 본문을 문단으로 나누고, 문단을 볼드나 형광펜이 바뀌는 곳마다 조각낸다.
  * 한 문단의 조각을 이어 붙이면 기호를 뺀 글이 된다.

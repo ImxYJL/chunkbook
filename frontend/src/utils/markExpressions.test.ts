@@ -13,8 +13,9 @@ const toExpression = (
 const render = (bodyMd: string, expressions: ScriptExpression[]) =>
   markExpressions(parseMarkdown(bodyMd), expressions).map(({ segments }) =>
     segments
-      .map(({ text, isBold, highlightIndex, expressionId }) => {
-        const highlight = highlightIndex === null ? '' : `[h${highlightIndex}]`;
+      .map(({ text, isBold, highlightIndex, expressionId, sentenceId }) => {
+        const markerIndex = highlightIndex ?? sentenceId;
+        const highlight = markerIndex === null ? '' : `[h${markerIndex}]`;
         const expression = expressionId === null ? '' : `[${expressionId}]`;
         return `${highlight}${expression}${isBold ? '[b]' : ''}${text}`;
       })

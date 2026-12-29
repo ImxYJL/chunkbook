@@ -1,3 +1,5 @@
+import { Marked, type TokenizerExtension, type Tokens } from 'marked';
+
 type Marks = {
   isBold: boolean;
   /** 몇 번째 형광펜인지. 형광펜이 아니면 null. */
@@ -8,16 +10,45 @@ export type TextSegment = Marks & { text: string };
 
 export type TextBlock = {
   isHeading: boolean;
+  /** 목록에서 글 앞에 붙는 점이나 번호. 목록이 아니면 null. */
+  bullet: string | null;
   segments: TextSegment[];
 };
 
-// **볼드**와 ==형광펜==. 기호 바로 안쪽이 공백이면 곱하기나 등호로 보고 건너뛴다.
-const MARK = /(\*\*|==)(?=\S)(.+?)(?<=\S)\1/gs;
-const HEADING_LINE = /^#{1,6}[ \t]+.*$/gm;
-const HEADING_SYMBOL = /^#{1,6}[ \t]+/;
-const BLANK_LINES = /\n\s*\n/;
-
 const NO_MARKS: Marks = { isBold: false, highlightIndex: null };
+
+// 기호 바로 안쪽이 공백이면 곱하기나 등호로 보고 건너뛴다.
+const MARK = /^(\*\*|==)(?=\S)(.+?)(?<=\S)\1(?!\*)/s;
+const BOLD_PART = /\*\*(?=\S)(.+?)(?<=\S)\*\*/s;
+
+/**
+ * **볼드**와 ==형광펜==. 형광펜은 마크다운 표준에 없다. 볼드는 표준에 있지만 **"미루다"**는처럼
+ * 뒤에 조사가 붙으면 볼드로 보지 않을 때가 있어서, 둘 다 같은 규칙으로 직접 찾는다.
+ */
+const markExtension: TokenizerExtension = {
+  name: 'mark',
+  level: 'inline',
+  start: (text) => text.search(/\*\*|==/),
+  tokenizer(text) {
+    const match = MARK.exec(text);
+    if (!match) return;
+
+    const [raw, symbol, inner] = match;
+    return { type: 'mark', raw, symbol, tokens: this.lexer.inlineTokens(inner) };
+  },
+};
+
+/** 이 문법을 끈다. */
+const ignore = () => undefined;
+
+const marked = new Marked({
+  extensions: [markExtension],
+  gfm: false, // 켜면 "1~2시간, 3~4일"의 물결 사이가 취소선이 된다
+  tokenizer: {
+    code: ignore, // 들여 쓴 문단이 코드가 되어 볼드를 못 찾는다
+    lheading: ignore, // 바로 아랫줄에 ---를 그으면 문단이 제목이 된다
+  },
+});
 
 /** 기호를 뺀 글. */
 export const getPlainText = ({ segments }: TextBlock) =>
@@ -30,33 +61,61 @@ export const getPlainText = ({ segments }: TextBlock) =>
 export const parseMarkdown = (markdown: string): TextBlock[] => {
   let highlightCount = 0;
 
-  const parseSegments = (text: string, marks: Marks): TextSegment[] => {
-    const segments: TextSegment[] = [];
-    let lastIndex = 0;
-
-    for (const match of text.matchAll(MARK)) {
-      const [matched, symbol, inner] = match;
-      const innerMarks =
-        symbol === '**'
-          ? { ...marks, isBold: true }
-          : { ...marks, highlightIndex: highlightCount++ };
-
-      segments.push({ ...marks, text: text.slice(lastIndex, match.index) });
-      segments.push(...parseSegments(inner, innerMarks));
-      lastIndex = match.index + matched.length;
-    }
-    segments.push({ ...marks, text: text.slice(lastIndex) });
-
-    return segments.filter((segment) => segment.text !== '');
+  const getMarks = ({ type, symbol }: Tokens.Generic, marks: Marks): Marks => {
+    if (symbol === '==') return { ...marks, highlightIndex: highlightCount++ };
+    if (symbol === '**' || type === 'strong') return { ...marks, isBold: true };
+    return marks; // 기울임이나 링크는 글자만 쓴다
   };
 
-  return markdown
-    .replace(HEADING_LINE, '\n$&\n') // 제목은 빈 줄이 없어도 문단과 나눈다
-    .split(BLANK_LINES)
-    .map((block) => block.trim())
-    .filter((block) => block !== '')
-    .map((block) => ({
-      isHeading: HEADING_SYMBOL.test(block),
-      segments: parseSegments(block.replace(HEADING_SYMBOL, ''), NO_MARKS),
-    }));
+  const toSegments = (token: Tokens.Generic, marks: Marks): TextSegment[] => {
+    if (token.type === 'br') return [{ ...marks, text: '\n' }];
+    if (!token.tokens) return [{ ...marks, text: token.text ?? token.raw }];
+
+    const innerMarks = getMarks(token, marks);
+    return token.tokens.flatMap((inner) => toSegments(inner, innerMarks));
+  };
+
+  const toBlocks = (token: Tokens.Generic): TextBlock[] => {
+    switch (token.type) {
+      case 'space':
+      case 'hr':
+        return [];
+      case 'blockquote':
+        return token.tokens?.flatMap(toBlocks) ?? [];
+      case 'list': {
+        const { items, ordered, start } = token as Tokens.List;
+        return items.flatMap((item, index) => {
+          const [first, ...rest] = item.tokens.flatMap(toBlocks);
+          if (!first) return [];
+          return [
+            { ...first, bullet: ordered ? `${Number(start) + index}.` : '•' },
+            ...rest,
+          ];
+        });
+      }
+      default:
+        return [
+          {
+            isHeading: token.type === 'heading',
+            bullet: null,
+            segments: toSegments(token, NO_MARKS),
+          },
+        ];
+    }
+  };
+
+  return marked
+    .lexer(markdown)
+    .flatMap(toBlocks)
+    .filter((block) => getPlainText(block).trim() !== '');
 };
+
+/**
+ * 저장한 문장을 볼드가 바뀌는 곳마다 조각낸다. 문장에는 **만 쓰기로 했으니
+ * 다른 기호는 글자로 본다.
+ */
+export const parseSentence = (sentence: string) =>
+  sentence
+    .split(BOLD_PART)
+    .map((text, index) => ({ text, isBold: index % 2 === 1 }))
+    .filter(({ text }) => text !== '');

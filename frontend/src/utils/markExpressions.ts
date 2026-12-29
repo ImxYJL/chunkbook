@@ -1,7 +1,7 @@
 import type { ScriptExpression } from '@/types/script';
 import {
   getPlainText,
-  parseMarkdown,
+  parseSentence,
   type TextBlock,
   type TextSegment,
 } from './markdown';
@@ -11,8 +11,7 @@ export type MarkedSegment = TextSegment & {
   expressionId: number | null;
 };
 
-export type MarkedBlock = {
-  isHeading: boolean;
+export type MarkedBlock = Omit<TextBlock, 'segments'> & {
   segments: MarkedSegment[];
 };
 
@@ -23,8 +22,7 @@ const SPECIAL_CHARACTERS = /[.*+?^${}()|[\]\\]/g;
  * **로 감싼 부분은 괄호로 묶어서, 찾은 뒤에 그 자리만 따로 알 수 있게 한다.
  */
 const toPattern = (sentence: string) => {
-  const pattern = parseMarkdown(sentence)
-    .flatMap(({ segments }) => segments)
+  const pattern = parseSentence(sentence)
     .map(({ text, isBold }) => {
       const escaped = text
         .replace(SPECIAL_CHARACTERS, '\\$&')
@@ -89,6 +87,6 @@ export const markExpressions = (
       }
     }
 
-    return { isHeading: block.isHeading, segments };
+    return { ...block, segments };
   });
 };

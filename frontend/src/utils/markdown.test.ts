@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { parseMarkdown } from './markdown';
+import { getPlainText, parseMarkdown, parseSentence } from './markdown';
 
 /** 읽기 쉽게 볼드는 [b]로, 형광펜은 번호를 붙여 [h0]으로 적는다. */
 const render = (markdown: string) =>
-  parseMarkdown(markdown).map(({ isHeading, segments }) => {
+  parseMarkdown(markdown).map(({ isHeading, bullet, segments }) => {
     const text = segments
       .map(({ text, isBold, highlightIndex }) => {
         const bold = isBold ? '[b]' : '';
@@ -11,8 +11,12 @@ const render = (markdown: string) =>
         return `${highlight}${bold}${text}`;
       })
       .join('|');
+    if (bullet) return `(${bullet}) ${text}`;
     return isHeading ? `제목: ${text}` : text;
   });
+
+/** 볼드와 상관없이 보이는 글자만. */
+const renderText = (markdown: string) => parseMarkdown(markdown).map(getPlainText);
 
 // 기대값은 docs/test-checklist.md의 "본문 표시" 표에 있다.
 describe('parseMarkdown', () => {
@@ -43,8 +47,9 @@ describe('parseMarkdown', () => {
     ]);
   });
 
-  test('볼드 안에서 줄이 바뀌어도 볼드다', () => {
+  test('안에서 줄이 바뀌어도 볼드와 형광펜이다', () => {
     expect(render('**get the\nhang of** it')).toEqual(['[b]get the\nhang of| it']);
+    expect(render('==It came\nback.==')).toEqual(['[h0]It came\nback.']);
   });
 
   test('짝이 없는 기호는 글자 그대로 둔다', () => {
@@ -62,13 +67,16 @@ describe('parseMarkdown', () => {
     expect(render('One.\n \nTwo.')).toEqual(['One.', 'Two.']);
   });
 
-  test('빈 글에는 문단이 없다', () => {
+  test('빈 글이나 제목 기호만 있는 줄에는 문단이 없다', () => {
     expect(render('')).toEqual([]);
     expect(render(' \n ')).toEqual([]);
+    expect(render('#\nOne.')).toEqual(['One.']);
   });
 
   test('줄을 한 번만 바꾸면 문단은 그대로고 줄바꿈이 남는다', () => {
     expect(render('A: Hi.\nB: Hello.')).toEqual(['A: Hi.\nB: Hello.']);
+    expect(renderText('A: Hi.  \nB: Hello.')).toEqual(['A: Hi.\nB: Hello.']);
+    expect(renderText('A: Hi.\\\nB: Hello.')).toEqual(['A: Hi.\nB: Hello.']);
   });
 
   test('#으로 시작하는 줄은 빈 줄이 없어도 제목으로 나눈다', () => {
@@ -81,6 +89,74 @@ describe('parseMarkdown', () => {
   test('#과 글자가 붙어 있으면 제목이 아니다', () => {
     expect(render('#피아노\nSo last weekend.')).toEqual([
       '#피아노\nSo last weekend.',
+    ]);
+  });
+
+  test('기호 뒤에 조사가 붙어도 볼드와 형광펜이다', () => {
+    expect(render('**"미루다"**는 뜻')).toEqual(['[b]"미루다"|는 뜻']);
+    expect(render('==정말?==이라고')).toEqual(['[h0]정말?|이라고']);
+  });
+
+  test('별 세 개나 밑줄 두 개로 감싸도 볼드다', () => {
+    expect(render("I've been ***swamped***.")).toEqual(["I've been |[b]swamped|."]);
+    expect(render("I've been __swamped__.")).toEqual(["I've been |[b]swamped|."]);
+  });
+
+  test('기울임, 링크, 코드는 글자만 보통 글씨로 보인다', () => {
+    const [block] = parseMarkdown('I read *Anna*, [this](https://a.b) and `code`.');
+    expect(getPlainText(block)).toBe('I read Anna, this and code.');
+    expect(block.segments.some(({ isBold }) => isBold)).toBe(false);
+  });
+
+  test('\\를 붙인 기호는 글자 그대로 보인다', () => {
+    expect(renderText('\\*not bold\\*')).toEqual(['*not bold*']);
+  });
+
+  test('목록은 줄마다 문단이 되고 앞에 점이나 번호가 붙는다', () => {
+    expect(render('- I run.\n- Me too.')).toEqual(['(•) I run.', '(•) Me too.']);
+    expect(render('3. Then\n4. go')).toEqual(['(3.) Then', '(4.) go']);
+  });
+
+  test('목록의 항목에 문단이 여러 개면 첫 문단에만 점이 붙는다', () => {
+    expect(render('- One.\n\n  More.\n- Two.')).toEqual([
+      '(•) One.',
+      'More.',
+      '(•) Two.',
+    ]);
+  });
+
+  test('인용은 보통 문단이다', () => {
+    expect(render('> Keep it **casual**.')).toEqual(['Keep it |[b]casual|.']);
+    expect(render('> One.\n>\n> Two.')).toEqual(['One.', 'Two.']);
+  });
+
+  test('글 바로 아래에 ---를 그으면 문단만 나뉘고 제목이 되지 않는다', () => {
+    expect(render('One.\n---\nTwo.')).toEqual(['One.', 'Two.']);
+  });
+
+  test('들여 쓴 문단도 보통 문단이다', () => {
+    expect(render('\t**rusty** hand')).toEqual(['[b]rusty| hand']);
+    expect(render('One.\n\n    **rusty** hand')).toEqual(['One.', '[b]rusty| hand']);
+  });
+
+  test('물결은 글자 그대로 보인다', () => {
+    expect(render('1~2시간, 3~4일')).toEqual(['1~2시간, 3~4일']);
+    expect(render('~~지움~~')).toEqual(['~~지움~~']);
+  });
+
+  test('모르는 문법은 글자 그대로 보인다', () => {
+    expect(renderText('<laughs> no way')).toEqual(['<laughs> no way']);
+    expect(renderText('| a | b |')).toEqual(['| a | b |']);
+    expect(renderText('[1]: https://a.b')).toEqual(['[1]: https://a.b']);
+  });
+});
+
+describe('parseSentence', () => {
+  test('**로 감싼 곳만 볼드이고 다른 기호는 글자로 본다', () => {
+    expect(parseSentence('1. I *really* **mean it** #1')).toEqual([
+      { text: '1. I *really* ', isBold: false },
+      { text: 'mean it', isBold: true },
+      { text: ' #1', isBold: false },
     ]);
   });
 });

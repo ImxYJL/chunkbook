@@ -144,14 +144,17 @@ describe('markExpressions', () => {
     ]);
   });
 
-  test('제목에 있는 문장을 표시해도 제목이다', () => {
+  test('제목이나 목록에 있는 문장을 표시해도 제목이고 목록이다', () => {
     const giveUp = toExpression(40, 'give up', ['Never **give up**.']);
+    const markGiveUp = (bodyMd: string) =>
+      markExpressions(parseMarkdown(bodyMd), [giveUp]);
 
     expect(
-      markExpressions(parseMarkdown('# Never give up.\n\nHi.'), [giveUp]).map(
-        ({ isHeading }) => isHeading,
-      ),
+      markGiveUp('# Never give up.\n\nHi.').map(({ isHeading }) => isHeading),
     ).toEqual([true, false]);
+    expect(
+      markGiveUp('- Never give up.\n- Hi.').map(({ bullet }) => bullet),
+    ).toEqual(['•', '•']);
   });
 
   test('저장한 문장 안의 표현도 누를 수 있다', () => {

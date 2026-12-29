@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -10,17 +11,19 @@ import {
   getScriptApi,
   getScriptsApi,
   type SaveScriptReq,
+  type ScriptFilter,
   updateScriptApi,
 } from '@/apis/scriptApi';
-import { EXPRESSION_QUERY_KEY, SCRIPT_QUERY_KEY } from './queryKeys';
+import { EXPRESSION_QUERY_KEY, SCRIPT_QUERY_KEY, TAG_QUERY_KEY } from './queryKeys';
 
-export const useScripts = () =>
+export const useScripts = (filter: ScriptFilter = {}) =>
   useInfiniteQuery({
-    queryKey: SCRIPT_QUERY_KEY.lists,
-    queryFn: ({ pageParam }) => getScriptsApi(pageParam),
+    queryKey: SCRIPT_QUERY_KEY.list(filter),
+    queryFn: ({ pageParam }) => getScriptsApi(filter, pageParam),
     initialPageParam: null as string | null, // 첫 쪽은 cursor 없이 부른다
     getNextPageParam: ({ nextCursor }) => nextCursor,
     select: ({ pages }) => pages.flatMap(({ items }) => items),
+    placeholderData: keepPreviousData, // 다른 태그를 고르는 동안 목록이 비지 않게
   });
 
 export const useScript = (id: number) =>
@@ -38,7 +41,7 @@ export const useScriptForEdit = (id: number) =>
     queryKey: SCRIPT_QUERY_KEY.edit(id),
     queryFn: () => getScriptApi(id),
     gcTime: 0, // 편집을 마치면 바로 버린다
-    staleTime: Infinity, // 쓰는 동안에는 다시 받지 않는다
+    staleTime: 'static', // 쓰는 동안에는 무효화해도 다시 받지 않는다
   });
 
 /** id가 있으면 그 지문을 고치고, 없으면 새로 만든다. */
@@ -49,9 +52,12 @@ export const useSaveScript = (id?: number) => {
     mutationFn: (req: SaveScriptReq) =>
       id === undefined ? createScriptApi(req) : updateScriptApi(id, req),
     onSuccess: (script) => {
+      // 태그 이름을 고쳐 적으면 그 태그가 붙은 다른 지문에서도 바뀐다.
+      // 방금 저장한 지문은 응답으로 받았으니, 모두 무효화한 뒤에 넣어서 다시 받지 않는다.
+      queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.all });
       queryClient.setQueryData(SCRIPT_QUERY_KEY.detail(script.id), script);
-      queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.lists });
-      // 표현 상세에 지문 제목이 나온다
+      queryClient.invalidateQueries({ queryKey: TAG_QUERY_KEY.all });
+      // 표현 상세에 지문 제목과 태그가 나온다
       queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
     },
     meta: { showsOwnError: true },
@@ -66,6 +72,7 @@ export const useDeleteScript = () => {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: SCRIPT_QUERY_KEY.detail(id) });
       queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.lists });
+      queryClient.invalidateQueries({ queryKey: TAG_QUERY_KEY.all });
       queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
     },
   });

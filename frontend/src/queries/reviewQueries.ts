@@ -31,7 +31,7 @@ export const useReviewCards = (filter: ReviewCardFilter) =>
     queryFn: () => getReviewCardsApi(filter),
     select: ({ items }) => items,
     gcTime: 0, // 화면을 나가면 바로 버린다. 다시 시작하면 새로 섞은 카드를 받는다
-    staleTime: Infinity, // 넘기는 동안에는 다시 받지 않는다
+    staleTime: 'static', // 넘기는 동안에는 무효화해도 다시 받지 않는다
   });
 
 /** 넘긴 카드 한 장을 채점한다. 표현의 레벨과 별, 복습할 장수가 바뀐다. */

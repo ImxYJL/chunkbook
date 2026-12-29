@@ -20,9 +20,13 @@ const BODY_TABS = [
   { value: 'translationKo', label: '한국어 해석' },
 ] as const;
 
-const toFormValues = (script?: Script): SaveScriptReq => ({
+/** 태그는 한 칸에 쉼표로 나눠 적는다. */
+type ScriptFormValues = Record<keyof SaveScriptReq, string>;
+
+const toFormValues = (script?: Script): ScriptFormValues => ({
   title: script?.title ?? '',
   emoji: script?.emoji ?? '',
+  tags: script?.tags.map(({ name }) => name).join(', ') ?? '',
   bodyMd: script?.bodyMd ?? '',
   translationKo: script?.translationKo ?? '',
 });
@@ -55,7 +59,7 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
   const hasChanges = JSON.stringify(values) !== JSON.stringify(initialValues);
   const { blocker, allowLeave } = useLeaveGuard(hasChanges);
 
-  const handleChange = (field: keyof SaveScriptReq, value: string) => {
+  const handleChange = (field: keyof ScriptFormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
     resetError();
   };
@@ -63,7 +67,9 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
   const handleSubmit = (event: SubmitEvent) => {
     event.preventDefault();
 
-    saveScript(values, {
+    const req = { ...values, tags: values.tags.split(',') };
+
+    saveScript(req, {
       onSuccess: ({ id }) => {
         allowLeave();
         if (script) goBack();
@@ -113,7 +119,7 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
 
         <main className="flex flex-1 flex-col gap-3.5 pt-1 lg:gap-4.5">
           <FormError error={error} />
-          <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-2.5">
+          <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-2.5 gap-y-3.5 lg:grid-cols-[64px_minmax(0,2fr)_minmax(0,1fr)] lg:gap-x-3">
             <TextField
               label="이모지"
               value={values.emoji}
@@ -128,6 +134,16 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
               errorMessage={getFieldErrorMessage(error, 'title')}
               className="h-11.5 px-3.5"
             />
+            <div className="max-lg:col-span-2">
+              <TextField
+                label="주제 태그"
+                placeholder="피아노, 취미"
+                value={values.tags}
+                onChange={(event) => handleChange('tags', event.target.value)}
+                errorMessage={getFieldErrorMessage(error, 'tags')}
+                className="h-11.5 px-3.5"
+              />
+            </div>
           </div>
 
           <TextTabs

@@ -22,7 +22,7 @@ src/
 ├── components/
 │   ├── common/     # Button, ConfirmDialog처럼 도메인을 모르는 UI
 │   ├── layout/     # 내비게이션, 페이지 틀
-│   ├── script/     # 여러 페이지가 쓰는 도메인 UI (지문 이모지 등)
+│   ├── script/     # 여러 페이지가 쓰는 도메인 UI (지문 이모지, 태그 등)
 │   └── expression/ # 표현 상세, 저장하고 고치는 폼, 별 등
 ├── hooks/          # 여러 곳에서 쓰는 훅
 ├── store/          # zustand. 토스트처럼 여러 화면이 같이 쓰는 화면 상태
@@ -65,7 +65,7 @@ src/
 ## 상태
 
 - 서버 데이터는 TanStack Query에만 둔다. `useState`나 zustand로 복사하지 않는다. 수정 폼의 초깃값은 예외다.
-- 폼과 토글은 `useState`, 주소로 공유할 상태(`?expr=31`)는 URL, 여러 화면이 같이 쓰는 화면 상태만 zustand에 둔다.
+- 폼과 토글은 `useState`, 주소로 공유할 상태(`?expr=31`, `?tagId=3`)는 URL, 여러 화면이 같이 쓰는 화면 상태만 zustand에 둔다.
 - 앞 화면에서 고른 것을 다음 화면이 이어서 쓰면 URL에 둔다. 카드 고르기에서 고른 것이 그렇다(`useCardOptions`).
 
 ## TanStack Query
@@ -76,7 +76,7 @@ src/
 - 실패 토스트는 `queryClient`의 `MutationCache`에서 한 번만 처리한다. 폼처럼 에러를 화면에 직접 보여 줄 때는 훅에 `meta: { showsOwnError: true }`를 넣어 토스트를 끈다.
 - 인터넷이 끊긴 채로 저장을 누르면 바로 실패를 알린다. 라이브러리의 기본값은 다시 이어질 때까지 조용히 기다리는 것이라, 버튼이 눌리지 않은 것처럼 보인다(`queryClient`의 `networkMode`).
 - `staleTime`은 `queryClient` 기본값을 쓰고, 다른 값이 필요하면 이유를 적는다.
-- 다른 창에 갔다가 돌아오면 오래된 데이터를 다시 받는다. 라이브러리의 기본값이고, PC와 폰을 오가며 쓰기에 맞다. 글쓰기나 플래시카드처럼 도중에 바뀌면 안 되는 화면은 `staleTime: Infinity`로 끈다.
+- 다른 창에 갔다가 돌아오면 오래된 데이터를 다시 받는다. 라이브러리의 기본값이고, PC와 폰을 오가며 쓰기에 맞다. 글쓰기나 플래시카드처럼 도중에 바뀌면 안 되는 화면은 `staleTime: 'static'`으로 끈다. `Infinity`와 달리 무효화해도 다시 받지 않는다.
 - 목록은 `useInfiniteQuery`로 받고 `select`에서 배열 하나로 펼친다. 화면은 몇 쪽인지 몰라도 된다.
 - 훅의 `onSuccess`에서 `invalidateQueries`의 promise를 돌려주면 다시 받을 때까지 저장 중으로 남는다. 폼이 닫혔는데 뒤의 목록이 예전 그대로인 순간이 없어야 할 때 쓴다(`expressionQueries.ts`의 `refreshLists`).
 
@@ -96,6 +96,7 @@ export const useDeleteScript = () => {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: SCRIPT_QUERY_KEY.detail(id) });
       queryClient.invalidateQueries({ queryKey: SCRIPT_QUERY_KEY.lists });
+      queryClient.invalidateQueries({ queryKey: TAG_QUERY_KEY.all });
       queryClient.invalidateQueries({ queryKey: EXPRESSION_QUERY_KEY.all });
     },
   });

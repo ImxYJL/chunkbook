@@ -2,6 +2,7 @@ import type {
   EXPRESSION_TYPE_LABEL,
   PHRASAL_KIND_LABEL,
 } from '@/constants/expression';
+import type { Tag } from './tag';
 
 export type ExpressionType = keyof typeof EXPRESSION_TYPE_LABEL;
 export type PhrasalKind = keyof typeof PHRASAL_KIND_LABEL;
@@ -16,6 +17,8 @@ export type Expression = {
   sourceEn: string | null;
   sourceKo: string | null;
   script: { id: number; title: string } | null;
+  /** 출처 지문의 태그. 지문이 없으면 비어 있다. */
+  tags: Tag[];
   examples: { id: number; en: string; ko: string | null }[];
   /** 별 개수 */
   checkCount: number;

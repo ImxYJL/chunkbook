@@ -33,10 +33,11 @@ export const SelectionToolbar = ({
   };
 
   return (
+    // 손가락으로 고르면 글자 끝 아래에 손잡이가 달린다. 손잡이가 버튼을 덮지 않게 더 내린다.
     <div
       ref={toolbarRef}
       style={{ top: textSelection.bottom }}
-      className="pointer-events-none absolute inset-x-0 flex scroll-mb-18 pt-2 lg:scroll-mb-2"
+      className="pointer-events-none absolute inset-x-0 flex scroll-mb-18 pt-2 lg:scroll-mb-2 pointer-coarse:pt-8"
     >
       {/* 고른 글자 바로 아래까지 밀어 주는 빈칸. 오른쪽 끝에서는 버튼이 들어갈 만큼 줄어든다. */}
       <div style={{ flexBasis: textSelection.left }} />

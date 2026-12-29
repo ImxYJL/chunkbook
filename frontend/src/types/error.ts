@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'NOT_FOUND'
   | 'EMAIL_TAKEN'
   | 'EXPRESSION_DUPLICATED'
+  | 'TOO_MANY_REQUESTS'
   | 'INTERNAL_ERROR';
 
 export type ErrorRes = {

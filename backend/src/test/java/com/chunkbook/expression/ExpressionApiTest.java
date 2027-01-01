@@ -242,6 +242,28 @@ class ExpressionApiTest extends ApiTest {
 	}
 
 	@Test
+	@DisplayName("첫째 예문을 고쳐도 예문은 처음에 넣은 순서대로 온다")
+	void orderOfExamples() {
+		TestBrowser browser = signup("me@example.com");
+		int id = saveWithExample(browser, "put off",
+				longTextOf("a"), longTextOf("b"), longTextOf("c"), longTextOf("d"));
+		List<Integer> exampleIds = readInts(open(browser, id), "$.examples[*].id");
+
+		browser.put("/api/expressions/" + id, """
+				{
+				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "importance": 1, "checkCount": 0,
+				  "examples": [
+				    { "id": %d, "en": "%s" }, { "id": %d, "en": "%s" }, { "id": %d, "en": "%s" }, { "id": %d, "en": "%s" }
+				  ]
+				}
+				""".formatted(exampleIds.get(0), longTextOf("e"), exampleIds.get(1), longTextOf("b"),
+				exampleIds.get(2), longTextOf("c"), exampleIds.get(3), longTextOf("d"))).expectStatus().isOk();
+
+		assertThat(examplesOf(open(browser, id)))
+				.containsExactly(longTextOf("e"), longTextOf("b"), longTextOf("c"), longTextOf("d"));
+	}
+
+	@Test
 	@DisplayName("다른 표현의 예문 id로는 고칠 수 없다")
 	void exampleOfAnotherExpression() {
 		TestBrowser browser = signup("me@example.com");

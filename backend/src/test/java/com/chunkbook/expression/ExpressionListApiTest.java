@@ -218,6 +218,23 @@ class ExpressionListApiTest extends ApiTest {
 		}
 	}
 
+	/** 복습하면 다음 복습 날짜가 밀린다. 순서를 정해 주지 않으면 DB는 그 날짜순으로 줄 때가 있다. */
+	@Test
+	@DisplayName("먼저 저장한 표현을 복습해도 지문을 열면 저장한 순서대로 있다")
+	void orderInScript() {
+		TestBrowser browser = signup("me@example.com");
+		int scriptId = createScript(browser, "피아노");
+		int first = createExpressionFromScript(browser, "put off", scriptId, "I kept **putting it off**.");
+		int second = createExpressionFromScript(browser, "rusty", scriptId, "My left hand is still **rusty**.");
+
+		browser.post("/api/reviews", """
+				{ "expressionId": %d, "result": "KNOWN" }
+				""".formatted(first)).expectStatus().isOk();
+
+		String script = bodyOf(browser.get("/api/scripts/" + scriptId), 200);
+		assertThat(readInts(script, "$.expressions[*].id")).containsExactly(first, second);
+	}
+
 	@Test
 	@DisplayName("지문 목록의 표현 개수는 출처와 예문을 모두 보고, 같은 표현은 한 번만 센다")
 	void expressionCount() {

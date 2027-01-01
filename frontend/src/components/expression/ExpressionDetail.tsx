@@ -3,7 +3,11 @@ import { Link } from 'react-router';
 import { Button } from '@/components/common/Button';
 import { Chip } from '@/components/common/Chip';
 import { TagList } from '@/components/script/TagList';
-import { EXPRESSION_TYPE_LABEL, PHRASAL_KIND_LABEL } from '@/constants/expression';
+import {
+  EXPRESSION_TYPE_LABEL,
+  IMPORTANCE_LABEL,
+  PHRASAL_KIND_LABEL,
+} from '@/constants/expression';
 import { PAGE_PATH } from '@/constants/paths';
 import { cn } from '@/lib/cn';
 import type { Expression } from '@/types/expression';
@@ -90,6 +94,8 @@ export const ExpressionDetail = ({
               </Chip>
             )}
           </dd>
+          <dt>중요도</dt>
+          <dd>{IMPORTANCE_LABEL[expression.importance]}</dd>
           {expression.tags.length > 0 && (
             <>
               <dt>주제</dt>

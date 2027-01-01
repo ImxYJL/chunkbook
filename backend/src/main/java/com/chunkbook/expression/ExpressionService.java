@@ -43,14 +43,14 @@ public class ExpressionService {
 	/** cursor는 앞 쪽의 마지막 표현 id다. 첫 쪽이면 null이다. types가 null이면 모든 종류를 준다. */
 	@Transactional(readOnly = true)
 	public PageResponse<ExpressionListItem> getExpressions(Long userId, Long scriptId, boolean withoutScript,
-			Set<ExpressionType> types, int minCheck, Long cursor, int limit) {
+			Set<ExpressionType> types, int minCheck, int minImportance, Long cursor, int limit) {
 		if (scriptId != null && withoutScript) {
 			throw new ApiException("withoutScript", "scriptId와 같이 쓸 수 없어요.");
 		}
 
 		long beforeId = cursor == null ? Long.MAX_VALUE : cursor;
 		List<ExpressionListItem> expressions = expressionRepository.findListItems(userId, scriptId, withoutScript,
-				ExpressionType.orAll(types), minCheck, beforeId, Limit.of(limit + 1));
+				ExpressionType.orAll(types), minCheck, minImportance, beforeId, Limit.of(limit + 1));
 		return PageResponse.of(expressions, limit, ExpressionListItem::id);
 	}
 
@@ -82,13 +82,14 @@ public class ExpressionService {
 		return new BulkSaveResponse(items);
 	}
 
-	/** 새 표현이면 만들고, 이미 있는 표현이면 문장만 더한다. */
+	/** 새 표현이면 만들고, 이미 있는 표현이면 문장을 더한다. */
 	private SaveExpressionResponse save(User user, SaveExpressionRequest request) {
 		Script script = request.scriptId() == null ? null : findMyScript(user.getId(), request.scriptId());
 
 		Optional<Expression> saved = expressionRepository.findSame(user.getId(), request.textEn());
 		Expression expression = saved.orElseGet(() -> new Expression(
 				user, request.type(), request.phrasalKind(), request.textEn(), request.meaningKo()));
+		expression.raiseImportance(request.importance());
 		if (request.sourceEn() != null) {
 			expression.addSource(request.sourceEn(), request.sourceKo(), script);
 		}
@@ -120,7 +121,7 @@ public class ExpressionService {
 		}
 
 		expression.edit(request.type(), request.phrasalKind(), request.textEn(), request.meaningKo(),
-				request.sourceEn(), request.sourceKo());
+				request.importance(), request.sourceEn(), request.sourceKo());
 		updateExamples(expression, request.examples());
 		changeCheckCount(expression, request.checkCount());
 

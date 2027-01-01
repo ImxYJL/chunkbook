@@ -37,6 +37,10 @@ public class Expression {
 
 	static final int MAX_EXAMPLES = 20;
 
+	/** 중요도. 1은 보통, 2는 중요, 3은 필수다. */
+	static final int MIN_IMPORTANCE = 1;
+	static final int MAX_IMPORTANCE = 3;
+
 	private static final int MAX_LEVEL = 5;
 
 	/** 레벨이 이만큼이면 며칠 뒤에 다시 볼지. */
@@ -74,6 +78,8 @@ public class Expression {
 	@OrderBy("id")
 	private List<Example> examples = new ArrayList<>();
 
+	private int importance;
+
 	/** 별 개수. */
 	private int checkCount;
 
@@ -88,25 +94,32 @@ public class Expression {
 	@UpdateTimestamp
 	private Instant updatedAt;
 
-	/** 새 표현은 레벨 1이고, 저장하자마자 복습할 수 있다. */
+	/** 새 표현은 중요도가 보통이고 레벨 1이다. 저장하자마자 복습할 수 있다. */
 	public Expression(User user, ExpressionType type, PhrasalKind phrasalKind, String textEn, String meaningKo) {
 		this.user = user;
 		this.type = type;
 		this.phrasalKind = phrasalKind;
 		this.textEn = textEn;
 		this.meaningKo = meaningKo;
+		this.importance = MIN_IMPORTANCE;
 		this.level = 1;
 		this.nextReviewAt = Instant.now();
 	}
 
-	public void edit(ExpressionType type, PhrasalKind phrasalKind, String textEn, String meaningKo, String sourceEn,
-			String sourceKo) {
+	public void edit(ExpressionType type, PhrasalKind phrasalKind, String textEn, String meaningKo, int importance,
+			String sourceEn, String sourceKo) {
 		this.type = type;
 		this.phrasalKind = phrasalKind;
 		this.textEn = textEn;
 		this.meaningKo = meaningKo;
+		this.importance = importance;
 		this.sourceEn = sourceEn;
 		this.sourceKo = sourceKo;
+	}
+
+	/** 저장할 때 고른 중요도를 올리기만 한다. 이미 있는 표현을 보통으로 또 저장해도 전에 고른 중요도가 남는다. */
+	public void raiseImportance(int importance) {
+		this.importance = Math.max(this.importance, importance);
 	}
 
 	public void changeCheckCount(int checkCount) {

@@ -20,6 +20,7 @@ export type Expression = {
   /** 출처 지문의 태그. 지문이 없으면 비어 있다. */
   tags: Tag[];
   examples: { id: number; en: string; ko: string | null }[];
+  importance: number;
   /** 별 개수 */
   checkCount: number;
   level: number;
@@ -31,5 +32,5 @@ export type Expression = {
 /** 단어장의 한 줄 */
 export type ExpressionItem = Pick<
   Expression,
-  'id' | 'type' | 'textEn' | 'meaningKo' | 'checkCount' | 'script'
+  'id' | 'type' | 'textEn' | 'meaningKo' | 'importance' | 'checkCount' | 'script'
 >;

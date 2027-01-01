@@ -11,7 +11,11 @@ import { Button } from '@/components/common/Button';
 import { FormError } from '@/components/common/FormError';
 import { RadioGroup } from '@/components/common/RadioGroup';
 import { TextField } from '@/components/common/TextField';
-import { EXPRESSION_TYPE_LABEL, PHRASAL_KIND_LABEL } from '@/constants/expression';
+import {
+  EXPRESSION_TYPE_LABEL,
+  IMPORTANCE_LABEL,
+  PHRASAL_KIND_LABEL,
+} from '@/constants/expression';
 import type { ExpressionType } from '@/types/expression';
 import { getFieldErrorMessage } from '@/utils/error';
 import { SentenceField } from './SentenceField';
@@ -126,6 +130,15 @@ export const ExpressionForm = ({
               />
             </div>
           )}
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted">중요도</span>
+            <RadioGroup
+              label="중요도"
+              options={IMPORTANCE_LABEL}
+              value={`${values.importance}`}
+              onChange={(value) => handleChange({ importance: Number(value) })}
+            />
+          </div>
           {children}
 
           <section>

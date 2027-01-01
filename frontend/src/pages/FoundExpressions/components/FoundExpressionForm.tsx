@@ -74,6 +74,7 @@ export const FoundExpressionForm = ({ script }: FoundExpressionFormProps) => {
         phrasalKind: null,
         textEn: row.textEn,
         meaningKo: row.meaningKo,
+        importance: row.importance,
         scriptId: script.id,
         sourceEn: source.en,
         sourceKo: source.ko,
@@ -90,7 +91,7 @@ export const FoundExpressionForm = ({ script }: FoundExpressionFormProps) => {
             [
               newCount > 0 && `표현 ${newCount}개를 저장했어요.`,
               mergedCount > 0 &&
-                `${mergedCount}개는 이미 저장한 표현이라 문장만 더했어요.`,
+                `${mergedCount}개는 이미 저장한 표현이라 문장을 더했어요.`,
             ]
               .filter(Boolean)
               .join(' '),

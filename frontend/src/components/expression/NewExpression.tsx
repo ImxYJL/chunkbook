@@ -30,7 +30,7 @@ export const NewExpression = ({ draft, onClose }: NewExpressionProps) => {
             onSuccess: ({ merged }) => {
               showToast(
                 merged
-                  ? '이미 저장한 표현이라 문장만 더했어요.'
+                  ? '이미 저장한 표현이라 문장을 더했어요.'
                   : '표현을 저장했어요.',
               );
               onClose();

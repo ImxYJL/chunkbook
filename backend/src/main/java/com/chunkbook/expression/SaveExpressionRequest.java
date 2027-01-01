@@ -5,6 +5,8 @@ import java.util.List;
 import com.chunkbook.common.TextUtils;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -23,6 +25,11 @@ public record SaveExpressionRequest(
 		@Size(max = 500, message = "뜻은 500자까지 쓸 수 있어요.")
 		String meaningKo,
 
+		/** 보내지 않으면 보통이다. */
+		@Min(value = Expression.MIN_IMPORTANCE, message = "중요도는 1부터 3까지 고를 수 있어요.")
+		@Max(value = Expression.MAX_IMPORTANCE, message = "중요도는 1부터 3까지 고를 수 있어요.")
+		Integer importance,
+
 		/** 지문에서 골라 저장할 때만 보낸다. */
 		Long scriptId,
 
@@ -38,6 +45,7 @@ public record SaveExpressionRequest(
 	public SaveExpressionRequest {
 		textEn = TextUtils.stripToNull(TextUtils.collapseSpaces(textEn));
 		meaningKo = TextUtils.stripToNull(meaningKo);
+		importance = importance == null ? Expression.MIN_IMPORTANCE : importance;
 		sourceEn = TextUtils.stripToNull(sourceEn);
 		sourceKo = TextUtils.stripToNull(sourceKo);
 		examples = examples == null ? List.of() : examples;

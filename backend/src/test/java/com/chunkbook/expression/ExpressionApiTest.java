@@ -72,9 +72,45 @@ class ExpressionApiTest extends ApiTest {
 		assertThat(invalidFieldsOf(browser.post("/api/expressions", json)))
 				.containsExactlyInAnyOrder("type", "textEn", "meaningKo");
 		assertThat(invalidFieldsOf(browser.put("/api/expressions/" + id, json)))
-				.containsExactlyInAnyOrder("type", "textEn", "meaningKo", "checkCount");
+				.containsExactlyInAnyOrder("type", "textEn", "meaningKo", "importance", "checkCount");
 
 		assertThat(countRows("expression")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("중요도를 고르지 않으면 보통이고, 고른 중요도는 단어장 목록에도 나온다")
+	void importance() {
+		TestBrowser browser = signup("me@example.com");
+		int normal = idOf(bodyOf(browser.post("/api/expressions", importanceJson("rusty", null)), 201));
+		int essential = idOf(bodyOf(browser.post("/api/expressions", importanceJson("put off", 3)), 201));
+
+		assertThat(read(open(browser, normal), "$.importance")).isEqualTo(1);
+		assertThat(read(open(browser, essential), "$.importance")).isEqualTo(3);
+		assertThat(readInts(bodyOf(browser.get("/api/expressions"), 200), "$.items[*].importance")).containsExactly(3, 1);
+	}
+
+	@Test
+	@DisplayName("고칠 때는 중요도를 내릴 수도 있다")
+	void lowerImportance() {
+		TestBrowser browser = signup("me@example.com");
+		int id = idOf(bodyOf(browser.post("/api/expressions", importanceJson("put off", 3)), 201));
+
+		browser.put("/api/expressions/" + id, importanceJson("put off", 2)).expectStatus().isOk();
+
+		assertThat(read(open(browser, id), "$.importance")).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("중요도는 1부터 3까지다")
+	void importanceLimits() {
+		TestBrowser browser = signup("me@example.com");
+		int id = saveWithExample(browser, "put off", "Stop **putting off** the dentist.");
+
+		for (int importance : List.of(0, 4)) {
+			String json = importanceJson("rusty", importance);
+			assertThat(invalidFieldsOf(browser.post("/api/expressions", json))).containsExactly("importance");
+			assertThat(invalidFieldsOf(browser.put("/api/expressions/" + id, json))).containsExactly("importance");
+		}
 	}
 
 	@Test
@@ -83,7 +119,7 @@ class ExpressionApiTest extends ApiTest {
 		TestBrowser browser = signup("me@example.com");
 		int id = saveWithExample(browser, "put off", "Stop **putting off** the dentist.");
 		String json = """
-				{ "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "checkCount": 0, "examples": [null] }
+				{ "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "importance": 1, "checkCount": 0, "examples": [null] }
 				""";
 
 		browser.post("/api/expressions", json).expectStatus().isBadRequest();
@@ -103,7 +139,7 @@ class ExpressionApiTest extends ApiTest {
 				{ "type": "CHUNK", "textEn": "get the hang of", "meaningKo": "감을 잡다", "examples": [] }
 				"""))).containsExactly("examples");
 		assertThat(invalidFieldsOf(browser.put("/api/expressions/" + id, """
-				{ "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "checkCount": 0, "examples": [] }
+				{ "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "importance": 1, "checkCount": 0, "examples": [] }
 				"""))).containsExactly("examples");
 
 		assertThat(countRows("expression")).isEqualTo(1);
@@ -134,7 +170,7 @@ class ExpressionApiTest extends ApiTest {
 		String json = """
 				{
 				  "type": "CHUNK", "phrasalKind": "IDIOMATIC", "textEn": "get the hang of", "meaningKo": "감을 잡다",
-				  "checkCount": 0, "examples": [{ "en": "I just need to **get the hang of** it." }]
+				  "importance": 1, "checkCount": 0, "examples": [{ "en": "I just need to **get the hang of** it." }]
 				}
 				""";
 
@@ -152,7 +188,7 @@ class ExpressionApiTest extends ApiTest {
 		String json = """
 				{
 				  "type": "SENTENCE", "textEn": "%s", "meaningKo": "%s", "sourceEn": "%s", "sourceKo": "%s",
-				  "checkCount": %d, "examples": [{ "en": "%s", "ko": "%s" }, %s]
+				  "importance": 1, "checkCount": %d, "examples": [{ "en": "%s", "ko": "%s" }, %s]
 				}
 				""";
 		String fits = json.formatted("a".repeat(500), "가".repeat(500), "a".repeat(2_000), "가".repeat(2_000),
@@ -172,7 +208,8 @@ class ExpressionApiTest extends ApiTest {
 				"textEn", "meaningKo", "sourceEn", "sourceKo", "checkCount", "examples", "examples[0].en", "examples[0].ko");
 		assertThat(invalidFieldsOf(browser.put("/api/expressions/" + id, """
 				{
-				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "sourceEn": "Hello.", "checkCount": -1
+				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "sourceEn": "Hello.",
+				  "importance": 1, "checkCount": -1
 				}
 				"""))).containsExactly("checkCount");
 	}
@@ -186,7 +223,7 @@ class ExpressionApiTest extends ApiTest {
 
 		String updated = bodyOf(browser.put("/api/expressions/" + id, """
 				{
-				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "checkCount": 0,
+				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "importance": 1, "checkCount": 0,
 				  "examples": [
 				    { "id": %d, "en": "First, edited.", "ko": "첫째" },
 				    { "id": %d, "en": "Third." },
@@ -215,7 +252,7 @@ class ExpressionApiTest extends ApiTest {
 
 		browser.put("/api/expressions/" + id, """
 				{
-				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "바꾼 뜻", "checkCount": 0,
+				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "바꾼 뜻", "importance": 1, "checkCount": 0,
 				  "examples": [{ "id": %s, "en": "Stolen." }]
 				}
 				""".formatted(read(otherBefore, "$.examples[0].id"))).expectStatus().isNotFound();
@@ -277,7 +314,7 @@ class ExpressionApiTest extends ApiTest {
 		int id = idOf(bodyOf(saveFromScript(browser, "put off", scriptId, "I kept **putting it off**."), 201));
 		String json = """
 				{
-				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "checkCount": 0,
+				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "importance": 1, "checkCount": 0,
 				  "sourceEn": "%s", "examples": [{ "en": "Stop **putting off** the dentist." }]
 				}
 				""";
@@ -337,7 +374,7 @@ class ExpressionApiTest extends ApiTest {
 		}
 	}
 
-	// 표현 합치기: 지문 A에서 저장한 put off가 있고, 지금 레벨 3에 별이 2개다
+	// 표현 합치기: 지문 A에서 저장한 put off가 있고, 지금 레벨 3에 별이 2개, 중요도는 중요(2)다
 
 	private static final String SENTENCE_A = "I kept **putting it off** because work was crazy.";
 	private static final String SENTENCE_B = "Stop **putting off** the dentist.";
@@ -376,6 +413,19 @@ class ExpressionApiTest extends ApiTest {
 
 		assertThat(sentencesIn(browser, scriptA)).containsExactly(SENTENCE_A);
 		assertThat(sentencesIn(browser, scriptB)).containsExactly(SENTENCE_B);
+	}
+
+	@Test
+	@DisplayName("또 저장할 때 중요도를 더 높게 고르면 올라가고, 고르지 않으면 내려가지 않는다")
+	void mergeRaisesImportance() {
+		TestBrowser browser = signup("me@example.com");
+		int id = savePutOffFrom(browser, createScript(browser, "피아노"));
+
+		browser.post("/api/expressions", importanceJson("put off", null)).expectStatus().isOk();
+		assertThat(read(open(browser, id), "$.importance")).isEqualTo(2);
+
+		browser.post("/api/expressions", importanceJson("put off", 3)).expectStatus().isOk();
+		assertThat(read(open(browser, id), "$.importance")).isEqualTo(3);
 	}
 
 	@Test
@@ -648,6 +698,7 @@ class ExpressionApiTest extends ApiTest {
 	private int savePutOffFrom(TestBrowser browser, int scriptId) {
 		int id = idOf(bodyOf(saveFromScript(browser, "put off", scriptId, SENTENCE_A), 201));
 		setReviewState(3, 2, "2027-01-06T15:00:00Z");
+		jdbc.update("update expression set importance = 2");
 		return id;
 	}
 
@@ -669,7 +720,7 @@ class ExpressionApiTest extends ApiTest {
 
 		String updated = bodyOf(browser.put("/api/expressions/" + id, """
 				{
-				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "checkCount": %d,
+				  "type": "PHRASAL_VERB", "textEn": "put off", "meaningKo": "미루다", "importance": 1, "checkCount": %d,
 				  "examples": [{ "id": %s, "en": "Stop **putting off** the dentist." }]
 				}
 				""".formatted(checkCount, read(expression, "$.examples[0].id"))), 200);
@@ -691,10 +742,20 @@ class ExpressionApiTest extends ApiTest {
 		assertThat(rows).isEqualTo(1);
 	}
 
+	/** 저장과 고치기에 모두 쓸 수 있는 요청. 중요도가 null이면 고르지 않은 것이다. */
+	private String importanceJson(String textEn, Integer importance) {
+		return """
+				{
+				  "type": "PHRASAL_VERB", "textEn": "%s", "meaningKo": "미루다", "importance": %s, "checkCount": 0,
+				  "examples": [{ "en": "Hello." }]
+				}
+				""".formatted(textEn, importance);
+	}
+
 	private String updateJson(String textEn, String meaningKo) {
 		return """
 				{
-				  "type": "PHRASAL_VERB", "textEn": "%s", "meaningKo": "%s", "checkCount": 0,
+				  "type": "PHRASAL_VERB", "textEn": "%s", "meaningKo": "%s", "importance": 1, "checkCount": 0,
 				  "examples": [{ "en": "Hello." }]
 				}
 				""".formatted(textEn, meaningKo);

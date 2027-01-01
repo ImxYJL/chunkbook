@@ -37,10 +37,11 @@ public class ExpressionController {
 			@RequestParam(defaultValue = "false") boolean withoutScript,
 			@RequestParam(required = false) Set<ExpressionType> types,
 			@RequestParam(defaultValue = "0") @Min(0) int minCheck,
+			@RequestParam(defaultValue = "1") @Min(Expression.MIN_IMPORTANCE) @Max(Expression.MAX_IMPORTANCE) int minImportance,
 			@RequestParam(required = false) Long cursor,
 			@RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
 		return expressionService.getExpressions(
-				loginUser.getId(), scriptId, withoutScript, types, minCheck, cursor, limit);
+				loginUser.getId(), scriptId, withoutScript, types, minCheck, minImportance, cursor, limit);
 	}
 
 	/** 새로 만들었으면 201, 이미 있던 표현에 합쳤으면 200이다. */

@@ -13,6 +13,8 @@ export type ExpressionFilter = {
   /** 연결된 지문이 하나도 없는 표현만. scriptId와 같이 쓸 수 없다. */
   withoutScript?: boolean;
   types?: ExpressionType;
+  /** 중요도가 이 값 이상인 것만 */
+  minImportance?: number;
   /** 한 쪽의 개수. 넣지 않으면 서버가 허락하는 최대로 부른다. */
   limit?: number;
 };
@@ -28,6 +30,7 @@ export type ExpressionFields = {
   phrasalKind: PhrasalKind | null;
   textEn: string;
   meaningKo: string;
+  importance: number;
   sourceEn: string;
   sourceKo: string;
   /** 새로 더한 예문은 id가 null이다. */
@@ -36,7 +39,7 @@ export type ExpressionFields = {
 
 export type CreateExpressionReq = ExpressionFields & { scriptId: number | null };
 
-/** merged가 true면 이미 있던 표현에 문장만 더했다는 뜻이다. */
+/** merged가 true면 이미 있던 표현에 합쳤다는 뜻이다. */
 export type CreateExpressionRes = { merged: boolean; expression: Expression };
 
 export type UpdateExpressionReq = ExpressionFields & { checkCount: number };

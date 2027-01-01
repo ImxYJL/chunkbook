@@ -44,10 +44,10 @@ class SchemaTest {
 	}
 
 	@Test
-	@DisplayName("새 표현은 레벨 1, 체크 0이고 바로 복습 대상이다")
+	@DisplayName("새 표현은 레벨 1, 중요도 보통(1), 체크 0이고 바로 복습 대상이다")
 	void expressionDefaults() {
 		Boolean ok = jdbc.queryForObject("""
-				select level = 1 and check_count = 0 and next_review_at <= now()
+				select level = 1 and importance = 1 and check_count = 0 and next_review_at <= now()
 				from expression where id = ?
 				""", Boolean.class, expressionId);
 

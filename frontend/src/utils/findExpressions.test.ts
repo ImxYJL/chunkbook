@@ -41,6 +41,7 @@ describe('findExpressions', () => {
         type: 'CHUNK',
         textEn: 'putting it off',
         meaningKo: '',
+        importance: 1,
         sources: [
           { en: 'I kept **putting it off** because work was crazy.', ko: '' },
         ],
@@ -62,6 +63,7 @@ describe('findExpressions', () => {
         type: 'SENTENCE',
         textEn: 'It all came back to me.',
         meaningKo: '',
+        importance: 1,
         sources: [{ en: 'It all came back to me.', ko: '' }],
       },
     ]);

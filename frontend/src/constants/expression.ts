@@ -6,6 +6,16 @@ export const EXPRESSION_TYPE_LABEL = {
   SENTENCE: '문장',
 } as const;
 
+/** 숫자가 클수록 중요하다. */
+export const IMPORTANCE_LABEL: Record<number, string> = {
+  1: '보통',
+  2: '중요',
+  3: '필수',
+};
+
+/** 고르지 않으면 보통이다. */
+export const DEFAULT_IMPORTANCE = 1;
+
 /** 구동사의 종류. 종류가 구동사일 때만 고른다. */
 export const PHRASAL_KIND_LABEL = {
   LOGICAL: '논리형',

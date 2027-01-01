@@ -52,10 +52,10 @@ public interface ExpressionRepository extends JpaRepository<Expression, Long> {
 	 */
 	@Query("""
 			select new com.chunkbook.expression.ExpressionListItem(
-				e.id, e.type, e.textEn, e.meaningKo, e.checkCount, s.id, s.title)
+				e.id, e.type, e.textEn, e.meaningKo, e.importance, e.checkCount, s.id, s.title)
 			from Expression e left join e.script s
 			where e.user.id = :userId and e.id < :cursor
-				and e.type in :types and e.checkCount >= :minCheck
+				and e.type in :types and e.checkCount >= :minCheck and e.importance >= :minImportance
 				and (:scriptId is null or e.id in (
 					select sourced.id from Expression sourced where sourced.script.id = :scriptId
 					union
@@ -66,6 +66,6 @@ public interface ExpressionRepository extends JpaRepository<Expression, Long> {
 			order by e.id desc
 			""")
 	List<ExpressionListItem> findListItems(Long userId, Long scriptId, boolean withoutScript,
-			Collection<ExpressionType> types, int minCheck, Long cursor, Limit limit);
+			Collection<ExpressionType> types, int minCheck, int minImportance, Long cursor, Limit limit);
 
 }

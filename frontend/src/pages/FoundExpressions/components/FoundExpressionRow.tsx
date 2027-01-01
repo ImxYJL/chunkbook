@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { RadioGroup } from '@/components/common/RadioGroup';
 import { SentenceText } from '@/components/expression/SentenceText';
-import { EXPRESSION_TYPE_LABEL } from '@/constants/expression';
+import { EXPRESSION_TYPE_LABEL, IMPORTANCE_LABEL } from '@/constants/expression';
 import type { FoundExpression } from '@/utils/findExpressions';
 
 type FoundExpressionRowProps = {
@@ -10,13 +10,13 @@ type FoundExpressionRowProps = {
   errorMessage?: string;
 };
 
-/** 찾은 표현 하나. 왼쪽은 영어와 출처 문장, 오른쪽은 뜻과 종류다. 모바일에서는 위아래로 쌓인다. */
+/** 찾은 표현 하나. 왼쪽은 영어와 출처 문장, 오른쪽은 뜻과 종류, 중요도다. 모바일에서는 위아래로 쌓인다. */
 export const FoundExpressionRow = ({
-  row: { type, textEn, meaningKo, sources },
+  row: { type, textEn, meaningKo, importance, sources },
   onChange,
   errorMessage,
 }: FoundExpressionRowProps) => {
-  /** 엔터를 누르면 뜻 칸으로 간다. 영어에서 누르면 이 표현의 뜻, 뜻이나 종류에서 누르면 다음 표현의 뜻이다. */
+  /** 엔터를 누르면 뜻 칸으로 간다. 영어에서 누르면 이 표현의 뜻, 나머지에서 누르면 다음 표현의 뜻이다. */
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     // 한글을 조합하는 중에 누른 엔터는 글자를 끝내는 엔터다
     if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -65,14 +65,23 @@ export const FoundExpressionRow = ({
           onKeyDown={handleKeyDown}
           className="h-11.5 w-full rounded-field bg-field px-3.5 text-[17px]"
         />
-        <RadioGroup
-          label="종류"
-          options={EXPRESSION_TYPE_LABEL}
-          value={type}
-          onChange={(value) => onChange({ type: value })}
-          onKeyDown={handleKeyDown}
-          className="mt-1"
-        />
+        {/* 한 줄에 다 들어가지 않는 폰에서는 중요도가 아랫줄로 내려간다 */}
+        <div className="mt-1 flex flex-wrap justify-between">
+          <RadioGroup
+            label="종류"
+            options={EXPRESSION_TYPE_LABEL}
+            value={type}
+            onChange={(value) => onChange({ type: value })}
+            onKeyDown={handleKeyDown}
+          />
+          <RadioGroup
+            label="중요도"
+            options={IMPORTANCE_LABEL}
+            value={`${importance}`}
+            onChange={(value) => onChange({ importance: Number(value) })}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
       </div>
       {errorMessage && (
         <p role="alert" className="col-span-full text-[13px] text-danger">

@@ -99,6 +99,7 @@
 | --- | --- |
 | `type` | `WORD` 단어, `PHRASAL_VERB` 구동사, `CHUNK` 청크, `SENTENCE` 문장 |
 | `phrasalKind` | `LOGICAL` 논리형, `IDIOMATIC` 통짜형. `type`이 `PHRASAL_VERB`일 때만 보낼 수 있고, 안 정했으면 `null` |
+| `importance` | `1` 보통, `2` 중요, `3` 필수. 숫자가 클수록 중요하다 |
 | `result` | `UNKNOWN` 모르겠다, `PASS` 패스, `KNOWN` 암기함 |
 
 ## 로그인
@@ -235,6 +236,7 @@
   "examples": [
     { "id": 90, "en": "Stop **putting off** the dentist.", "ko": null }
   ],
+  "importance": 3,
   "checkCount": 3,
   "level": 1,
   "nextReviewAt": "2026-12-28T15:00:00Z",
@@ -256,6 +258,7 @@
 | `withoutScript=true` | 연결된 지문이 하나도 없는 표현만. `scriptId`와 같이 쓰면 `400` |
 | `types` | 종류. 여러 개는 `types=WORD,CHUNK`. 빼면 전부이고, `types=`처럼 비우면 하나도 오지 않는다 |
 | `minCheck` | 별이 이 개수 이상인 것만 |
+| `minImportance` | 중요도가 이 값 이상인 것만. `2`면 중요와 필수, `3`이면 필수만 |
 | `cursor`, `limit` | 공통 규칙의 목록 |
 
 `items`의 모양이다.
@@ -266,6 +269,7 @@
   "type": "PHRASAL_VERB",
   "textEn": "put off",
   "meaningKo": "미루다",
+  "importance": 3,
   "checkCount": 3,
   "script": { "id": 5, "title": "주말에 피아노 연습한 이야기" }
 }
@@ -283,6 +287,7 @@
   "phrasalKind": null,
   "textEn": "put off",
   "meaningKo": "미루다",
+  "importance": 3,
   "scriptId": 5,
   "sourceEn": "I kept **putting it off** because work was crazy.",
   "sourceKo": null,
@@ -290,7 +295,7 @@
 }
 ```
 
-- `type`, `textEn`, `meaningKo`는 필수다.
+- `type`, `textEn`, `meaningKo`는 필수다. `importance`를 빼면 `1`(보통)이다.
 - `textEn` 안의 줄바꿈과 이어진 공백은 한 칸으로 바꾼다. 지문에서 두 줄에 걸쳐 드래그해도 같은 표현으로 알아본다.
 - `sourceEn`이나 `examples` 중 하나에는 영어 문장이 있어야 한다.
 - `scriptId`를 보내면 `sourceEn`도 필수다.
@@ -306,7 +311,7 @@
 **합치는 규칙**
 
 1. 대소문자와 앞뒤 공백을 무시하고 `textEn`이 같으면 같은 표현이다.
-2. 기존 뜻, 종류, 레벨, 별은 바꾸지 않는다.
+2. 기존 뜻, 종류, 레벨, 별은 바꾸지 않는다. 중요도는 올리기만 한다. 이번에 더 높게 골랐으면 그 값으로 바뀌고, 같거나 낮으면 그대로다.
 3. 기존 표현에 출처 문장이 없으면 새 `sourceEn`, `sourceKo`, `scriptId`를 출처로 채운다. 있으면 새 출처 문장을 예문에 추가하고, 그 예문을 `scriptId`의 지문에 연결한다.
 4. 요청에 `examples`가 있으면 그것도 예문에 추가한다.
 5. 같은 지문에서 이미 저장한 문장은 다시 추가하지 않는다. 지문 없이 직접 쓴 문장은 출처나 예문 어디에든 이미 있으면 추가하지 않는다. `**`를 빼고, 줄바꿈과 이어진 공백을 한 칸으로 보고 비교한다.
@@ -356,6 +361,7 @@
   "meaningKo": "미루다",
   "sourceEn": "I kept **putting it off** because work was crazy.",
   "sourceKo": "일이 너무 바빠서 계속 미뤘어.",
+  "importance": 2,
   "checkCount": 2,
   "examples": [
     { "id": 90, "en": "Stop **putting off** the dentist.", "ko": null },
@@ -364,7 +370,7 @@
 }
 ```
 
-- `type`, `textEn`, `meaningKo`, `checkCount`는 필수다. `textEn`은 저장할 때와 똑같이 공백을 정리한 뒤 중복을 검사한다.
+- `type`, `textEn`, `meaningKo`, `importance`, `checkCount`는 필수다. `textEn`은 저장할 때와 똑같이 공백을 정리한 뒤 중복을 검사한다.
 - 출처 문장이 있던 표현은 `sourceEn`을 비울 수 없다(`400`). 고칠 수는 있다.
 - 저장할 때와 같이 `sourceEn`이나 `examples` 중 하나에는 영어 문장이 있어야 한다.
 - `examples`는 전체 목록이다. `id`가 있으면 수정, `null`이면 추가, 목록에서 빠진 예문은 삭제한다. 이 표현의 예문이 아닌 `id`를 보내면 `404`다.
@@ -429,6 +435,7 @@
 ```
 
 - 서버가 섞어서 한 번에 준다. 쪽을 나누지 않고 최대 500장이다. 500장이 넘으면 그중 아무거나 500장을 고른다.
+- `TODAY`는 중요도가 높은 것부터 준다. 중요도가 같은 것끼리만 섞는다. 도중에 그만둬도 중요한 것은 이미 본 뒤다.
 - `sentenceEn`과 `sentenceKo`는 출처 문장이고, 출처가 없으면 첫 번째 예문이다. `script`는 표현 상세와 같이 처음 저장한 지문이고, 없으면 `null`이다.
 - 부를 때마다 순서가 달라진다. 카드를 넘기는 도중에 다시 부르면 순서가 바뀌므로 프론트는 시작할 때 한 번만 부른다.
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckMarks } from '@/components/expression/CheckMarks';
 import { ExpressionLink } from '@/components/expression/ExpressionLink';
+import { DEFAULT_IMPORTANCE, IMPORTANCE_LABEL } from '@/constants/expression';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { cn } from '@/lib/cn';
 import type { ExpressionItem } from '@/types/expression';
@@ -23,7 +24,7 @@ type ExpressionRowProps = RowOptions & {
 };
 
 export const ExpressionRow = ({
-  expression: { id, textEn, meaningKo, checkCount },
+  expression: { id, textEn, meaningKo, importance, checkCount },
   hiddenSide,
   isKoFirst,
   checkedIds,
@@ -41,7 +42,12 @@ export const ExpressionRow = ({
     <>
       <span className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-[3px] lg:grid-cols-2 lg:items-center">
         <span className="text-[17px] leading-[1.3] font-semibold">
-          <span className={cn(getHiddenStyles('en'))}>{textEn}</span>
+          <span className={cn(getHiddenStyles('en'))}>{textEn}</span>{' '}
+          {importance > DEFAULT_IMPORTANCE && (
+            <span className="ml-1 text-[13px] font-normal text-muted">
+              {IMPORTANCE_LABEL[importance]}
+            </span>
+          )}
         </span>
         <span
           className={cn(

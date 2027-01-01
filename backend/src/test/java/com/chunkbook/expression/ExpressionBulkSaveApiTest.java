@@ -55,6 +55,18 @@ class ExpressionBulkSaveApiTest extends ApiTest {
 	}
 
 	@Test
+	@DisplayName("표현마다 고른 중요도로 저장한다")
+	void importance() {
+		String essential = """
+				{ "type": "WORD", "textEn": "rusty", "meaningKo": "녹슨", "importance": 3, "sourceEn": "%s" }
+				""".formatted(RUSTY_SENTENCE);
+
+		String saved = bodyOf(bulkSave(browser, essential, fromScriptB("get the hang of", HANG_SENTENCE)), 200);
+
+		assertThat(readInts(saved, "$.items[*].expression.importance")).containsExactly(3, 1);
+	}
+
+	@Test
 	@DisplayName("같은 표현이 두 번 들어 있으면 하나로 합쳐지고 두 문장이 모두 남는다")
 	void sameExpressionTwice() {
 		String saved = bodyOf(bulkSave(browser,

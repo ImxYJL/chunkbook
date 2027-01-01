@@ -1,3 +1,4 @@
+import { DEFAULT_IMPORTANCE } from '@/constants/expression';
 import type { ExpressionType } from '@/types/expression';
 import type { Script } from '@/types/script';
 import {
@@ -27,12 +28,13 @@ export type FoundExpression = {
   textEn: string;
   /** 형광펜 문장은 해석이 있으면 채워져 있고, 볼드는 비어 있다. */
   meaningKo: string;
+  importance: number;
   /** 출처 문장. 같은 표현을 여러 문장에 표시했으면 여러 개다. */
   sources: Sentence[];
 };
 
 /** 볼드 하나나 형광펜 하나에서 찾은 것. */
-type FoundMark = Omit<FoundExpression, 'sources'> & {
+type FoundMark = Omit<FoundExpression, 'sources' | 'importance'> & {
   start: number;
   source: Sentence;
   isSaved: boolean;
@@ -161,6 +163,7 @@ export const findExpressions = ({
         type: marks[0].type,
         textEn: marks[0].textEn,
         meaningKo: marks[0].meaningKo,
+        importance: DEFAULT_IMPORTANCE,
         sources: getUniqueSentences(marks.map(({ source }) => source)),
       }))
   );

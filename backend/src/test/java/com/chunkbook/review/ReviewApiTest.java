@@ -375,6 +375,32 @@ class ReviewApiTest extends ApiTest {
 	}
 
 	@Test
+	@DisplayName("오늘 복습은 중요도가 높은 것부터 나오고, 중요도가 같은 것끼리는 부를 때마다 순서가 다르다")
+	void todayStartsWithImportant() {
+		TestBrowser browser = signup("me@example.com");
+		for (int importance : List.of(1, 3, 2)) {
+			for (int i = 1; i <= 10; i++) {
+				int id = createExpression(browser, "WORD", "importance %d word %d".formatted(importance, i));
+				jdbc.update("update expression set importance = ? where id = ?", importance, id);
+			}
+		}
+
+		Set<List<String>> orders = new HashSet<>();
+		for (int i = 0; i < 3; i++) {
+			List<String> cards = cardsAt(browser, "?pool=TODAY");
+			assertThat(cards).hasSize(30);
+			assertThat(cards.subList(0, 10)).allMatch(card -> card.startsWith("importance 3"));
+			assertThat(cards.subList(10, 20)).allMatch(card -> card.startsWith("importance 2"));
+			assertThat(cards.subList(20, 30)).allMatch(card -> card.startsWith("importance 1"));
+			orders.add(cards);
+		}
+		assertThat(orders).hasSizeGreaterThan(1);
+
+		// 전체 섞기는 중요도를 보지 않는다. 30장을 섞었는데 앞의 10장이 모두 필수일 확률은 0이라고 봐도 된다
+		assertThat(cardsAt(browser, "?pool=ALL").subList(0, 10)).anyMatch(card -> !card.startsWith("importance 3"));
+	}
+
+	@Test
 	@DisplayName("한 번에 500장까지 준다")
 	void maxCards() {
 		TestBrowser browser = signup("me@example.com");

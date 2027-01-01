@@ -17,6 +17,7 @@ const toFormValues = (expression: Expression): ExpressionFields => ({
   phrasalKind: expression.phrasalKind,
   textEn: expression.textEn,
   meaningKo: expression.meaningKo,
+  importance: expression.importance,
   sourceEn: expression.sourceEn ?? '',
   sourceKo: expression.sourceKo ?? '',
   examples: expression.examples.map(({ id, en, ko }) => ({ id, en, ko: ko ?? '' })),

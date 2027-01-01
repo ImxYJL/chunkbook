@@ -45,6 +45,21 @@ class ExpressionListApiTest extends ApiTest {
 	}
 
 	@Test
+	@DisplayName("중요도가 정한 단계 이상인 것만 준다")
+	void filterByImportance() {
+		TestBrowser browser = signup("me@example.com");
+		for (int importance = 1; importance <= 3; importance++) {
+			int id = createExpression(browser, "WORD", "importance " + importance);
+			jdbc.update("update expression set importance = ? where id = ?", importance, id);
+		}
+
+		assertThat(expressionsAt(browser, "?minImportance=2")).containsExactly("importance 3", "importance 2");
+		assertThat(expressionsAt(browser, "?minImportance=3")).containsExactly("importance 3");
+		browser.get("/api/expressions?minImportance=0").expectStatus().isBadRequest();
+		browser.get("/api/expressions?minImportance=4").expectStatus().isBadRequest();
+	}
+
+	@Test
 	@DisplayName("지문을 고르면 출처나 예문이 그 지문에서 온 표현을 모두 준다")
 	void filterByScript() {
 		TestBrowser browser = signup("me@example.com");

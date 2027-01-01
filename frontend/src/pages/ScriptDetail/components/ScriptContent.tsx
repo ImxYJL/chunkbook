@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { TextTabs } from '@/components/common/TextTabs';
 import { TagList } from '@/components/script/TagList';
+import { DEFAULT_IMPORTANCE } from '@/constants/expression';
 import { useExpressionPanel } from '@/hooks/useExpressionPanel';
 import { cn } from '@/lib/cn';
 import type { Script } from '@/types/script';
@@ -58,6 +59,7 @@ export const ScriptContent = ({ script }: ScriptContentProps) => {
       type: kind === 'sentence' ? 'SENTENCE' : guessType(picked.textEn),
       phrasalKind: null,
       meaningKo: kind === 'sentence' ? translation : '',
+      importance: DEFAULT_IMPORTANCE,
       scriptId: script.id,
       sourceKo: translation,
       examples: [],

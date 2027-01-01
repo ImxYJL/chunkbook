@@ -14,7 +14,7 @@ export const ViewToggle = ({ isOn, onClick, children }: ViewToggleProps) => (
     onClick={onClick}
     className="group flex min-h-11 items-center"
   >
-    <span className="flex h-8 items-center rounded-field px-[11px] text-[13px] text-muted inset-ring inset-ring-outline group-aria-pressed:bg-pressed group-aria-pressed:font-semibold group-aria-pressed:text-foreground group-aria-pressed:inset-ring-pressed">
+    <span className="flex h-8 items-center rounded-field px-[11px] text-[13px] whitespace-nowrap text-muted inset-ring inset-ring-outline group-aria-pressed:bg-pressed group-aria-pressed:font-semibold group-aria-pressed:text-foreground group-aria-pressed:inset-ring-pressed">
       {children}
     </span>
   </button>

@@ -1,18 +1,22 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import type { ExpressionFilter } from '@/apis/expressionApi';
 import { Button } from '@/components/common/Button';
 import { getButtonStyles } from '@/components/common/buttonStyles';
 import { MoreButton } from '@/components/common/MoreButton';
 import { TextTabs } from '@/components/common/TextTabs';
 import { ExpressionPanel } from '@/components/expression/ExpressionPanel';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { EXPRESSION_TYPE_LABEL } from '@/constants/expression';
+import {
+  DEFAULT_IMPORTANCE,
+  EXPRESSION_TYPE_LABEL,
+  IMPORTANCE_LABEL,
+} from '@/constants/expression';
 import { PAGE_PATH } from '@/constants/paths';
 import { useExpressionPanel } from '@/hooks/useExpressionPanel';
 import { useCheckExpressions, useExpressions } from '@/queries/expressionQueries';
 import { useScript, useScripts } from '@/queries/scriptQueries';
-import type { ExpressionType } from '@/types/expression';
 import { toggleItem } from '@/utils/array';
 import type { RowOptions } from './components/ExpressionRow';
 import { ExpressionSection } from './components/ExpressionSection';
@@ -27,12 +31,12 @@ const TYPE_TABS = [
 ] as const;
 
 type SectionsProps = RowOptions & {
-  /** 고른 종류. 전체면 undefined. */
-  types?: ExpressionType;
+  /** 고른 종류와 중요도 */
+  filter: ExpressionFilter;
 };
 
 /** 최근 지문부터 지문별로 묶은 표현. */
-const AllSections = ({ types, ...rowOptions }: SectionsProps) => {
+const AllSections = ({ filter, ...rowOptions }: SectionsProps) => {
   const query = useScripts();
 
   return (
@@ -43,7 +47,7 @@ const AllSections = ({ types, ...rowOptions }: SectionsProps) => {
           <ExpressionSection
             key={id}
             title={title}
-            filter={{ scriptId: id, types }}
+            filter={{ ...filter, scriptId: id }}
             {...rowOptions}
           />
         ))}
@@ -51,7 +55,7 @@ const AllSections = ({ types, ...rowOptions }: SectionsProps) => {
       {query.data && !query.hasNextPage && (
         <ExpressionSection
           title="지문 없는 표현"
-          filter={{ withoutScript: true, types }}
+          filter={{ ...filter, withoutScript: true }}
           {...rowOptions}
         />
       )}
@@ -62,7 +66,7 @@ const AllSections = ({ types, ...rowOptions }: SectionsProps) => {
 /** 지문 화면의 "이 지문의 표현"에서 들어왔을 때. */
 const ScriptSection = ({
   scriptId,
-  types,
+  filter,
   ...rowOptions
 }: SectionsProps & { scriptId: number }) => {
   const { data: script } = useScript(scriptId);
@@ -72,7 +76,7 @@ const ScriptSection = ({
       {script && (
         <ExpressionSection
           title={script.title}
-          filter={{ scriptId, types }}
+          filter={{ ...filter, scriptId }}
           {...rowOptions}
         />
       )}
@@ -91,6 +95,7 @@ export const ExpressionListPage = () => {
   const scriptId = Number(searchParams.get('scriptId')) || undefined;
 
   const [type, setType] = useState<(typeof TYPE_TABS)[number]['value']>('ALL');
+  const [minImportance, setMinImportance] = useState<number>();
   const [hiddenSide, setHiddenSide] = useState<RowOptions['hiddenSide']>(null);
   const [isKoFirst, setIsKoFirst] = useState(false);
   const [checkedIds, setCheckedIds] = useState<number[] | null>(null);
@@ -99,12 +104,20 @@ export const ExpressionListPage = () => {
   const { mutate: checkExpressions, isPending: isChecking } = useCheckExpressions();
 
   const types = type === 'ALL' ? undefined : type;
+  const filter = { types, minImportance };
   // 지문마다 따로 부르기 때문에 모두 비었는지는 여기서 모른다. 하나라도 있는지만 따로 묻는다.
-  const { data: firstExpression } = useExpressions({ scriptId, types, limit: 1 });
+  const { data: firstExpression } = useExpressions({
+    ...filter,
+    scriptId,
+    limit: 1,
+  });
   const isEmpty = firstExpression?.length === 0;
 
   const toggleHiddenSide = (side: 'en' | 'ko') =>
     setHiddenSide(hiddenSide === side ? null : side);
+
+  const toggleImportance = (importance: number) =>
+    setMinImportance(minImportance === importance ? undefined : importance);
 
   const handleCheck = (id: number) =>
     setCheckedIds((prev) => toggleItem(prev ?? [], id));
@@ -115,6 +128,7 @@ export const ExpressionListPage = () => {
       phrasalKind: null,
       textEn: '',
       meaningKo: '',
+      importance: DEFAULT_IMPORTANCE,
       scriptId: null,
       sourceEn: '',
       sourceKo: '',
@@ -122,7 +136,7 @@ export const ExpressionListPage = () => {
     });
 
   const sectionsProps = {
-    types,
+    filter,
     hiddenSide,
     isKoFirst,
     checkedIds,
@@ -155,7 +169,7 @@ export const ExpressionListPage = () => {
 
         <div className="pb-4 lg:flex lg:flex-wrap lg:justify-between lg:gap-x-6">
           <TextTabs options={TYPE_TABS} value={type} onChange={setType} />
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-lg:-mx-6 max-lg:overflow-x-auto max-lg:px-6">
             <ViewToggle
               isOn={hiddenSide === 'ko'}
               onClick={() => toggleHiddenSide('ko')}
@@ -171,6 +185,16 @@ export const ExpressionListPage = () => {
             <ViewToggle isOn={isKoFirst} onClick={() => setIsKoFirst(!isKoFirst)}>
               한국어 먼저
             </ViewToggle>
+            {/* 중요를 누르면 필수도 같이 보인다 */}
+            {[2, 3].map((importance) => (
+              <ViewToggle
+                key={importance}
+                isOn={minImportance === importance}
+                onClick={() => toggleImportance(importance)}
+              >
+                {IMPORTANCE_LABEL[importance]}
+              </ViewToggle>
+            ))}
           </div>
         </div>
 

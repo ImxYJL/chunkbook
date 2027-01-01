@@ -26,7 +26,8 @@ public interface ReviewCardRepository extends Repository<Expression, Long> {
 			where e.user.id = :userId and e.type in :types
 			""";
 
-	@Query(SELECT_CARDS + "and e.nextReviewAt <= :now order by random()")
+	/** 중요도가 높은 것부터 주고, 같은 것끼리만 섞는다. */
+	@Query(SELECT_CARDS + "and e.nextReviewAt <= :now order by e.importance desc, random()")
 	List<ReviewCard> findDue(Long userId, Collection<ExpressionType> types, Instant now, Limit limit);
 
 	@Query(SELECT_CARDS + "order by random()")

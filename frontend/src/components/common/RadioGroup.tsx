@@ -39,7 +39,7 @@ export const RadioGroup = <T extends string>({
             onKeyDown={onKeyDown}
             // 눌러도 쓰던 칸에 초점을 남겨 둔다. 그러지 않으면 휴대폰에서 누를 때마다 키보드가 닫힌다.
             onMouseDown={(event) => event.preventDefault()}
-            className="absolute size-full cursor-pointer opacity-0"
+            className="absolute size-full cursor-pointer touch-manipulation opacity-0"
           />
           <span className="flex h-9 items-center rounded-field px-3 text-[15px] text-muted group-has-checked:bg-pressed group-has-checked:font-semibold group-has-checked:text-foreground group-has-focus-visible:outline-2 group-has-focus-visible:outline-focus">
             {optionLabel}

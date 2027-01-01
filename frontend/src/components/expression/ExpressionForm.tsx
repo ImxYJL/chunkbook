@@ -9,10 +9,10 @@ import {
 import type { ExpressionFields } from '@/apis/expressionApi';
 import { Button } from '@/components/common/Button';
 import { FormError } from '@/components/common/FormError';
-import { SelectField } from '@/components/common/SelectField';
+import { RadioGroup } from '@/components/common/RadioGroup';
 import { TextField } from '@/components/common/TextField';
 import { EXPRESSION_TYPE_LABEL, PHRASAL_KIND_LABEL } from '@/constants/expression';
-import type { ExpressionType, PhrasalKind } from '@/types/expression';
+import type { ExpressionType } from '@/types/expression';
 import { getFieldErrorMessage } from '@/utils/error';
 import { SentenceField } from './SentenceField';
 
@@ -106,39 +106,26 @@ export const ExpressionForm = ({
             errorMessage={getFieldErrorMessage(error, 'meaningKo')}
             className="h-11.5 px-3.5"
           />
-          <div className="grid grid-cols-2 gap-2.5">
-            <SelectField
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted">종류</span>
+            <RadioGroup
               label="종류"
+              options={EXPRESSION_TYPE_LABEL}
               value={values.type}
-              onChange={(event) =>
-                handleTypeChange(event.target.value as ExpressionType)
-              }
-            >
-              {Object.entries(EXPRESSION_TYPE_LABEL).map(([type, label]) => (
-                <option key={type} value={type}>
-                  {label}
-                </option>
-              ))}
-            </SelectField>
-            {values.type === 'PHRASAL_VERB' && (
-              <SelectField
-                label="구동사 종류"
-                value={values.phrasalKind ?? ''}
-                onChange={(event) =>
-                  handleChange({
-                    phrasalKind: (event.target.value || null) as PhrasalKind | null,
-                  })
-                }
-              >
-                <option value="">선택 안 함</option>
-                {Object.entries(PHRASAL_KIND_LABEL).map(([kind, label]) => (
-                  <option key={kind} value={kind}>
-                    {label}
-                  </option>
-                ))}
-              </SelectField>
-            )}
+              onChange={handleTypeChange}
+            />
           </div>
+          {values.type === 'PHRASAL_VERB' && (
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted">구동사 종류</span>
+              <RadioGroup
+                label="구동사 종류"
+                options={{ '': '선택 안 함', ...PHRASAL_KIND_LABEL }}
+                value={values.phrasalKind ?? ''}
+                onChange={(kind) => handleChange({ phrasalKind: kind || null })}
+              />
+            </div>
+          )}
           {children}
 
           <section>

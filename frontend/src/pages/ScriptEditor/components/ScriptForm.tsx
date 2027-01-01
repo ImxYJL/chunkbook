@@ -16,6 +16,7 @@ import type { Script } from '@/types/script';
 import { getFieldErrorMessage } from '@/utils/error';
 import { findExpressions } from '@/utils/findExpressions';
 import { BodyField } from './BodyField';
+import { TagPicker } from './TagPicker';
 
 const BODY_TABS = [
   { value: 'bodyMd', label: '영어 본문' },
@@ -165,6 +166,10 @@ export const ScriptForm = ({ script }: ScriptFormProps) => {
                 className="h-11.5 px-3.5"
               />
             </div>
+            <TagPicker
+              value={values.tags}
+              onChange={(value) => handleChange('tags', value)}
+            />
           </div>
 
           <TextTabs

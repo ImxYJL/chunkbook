@@ -32,7 +32,8 @@ export const ScriptDetailPage = () => {
         </header>
         {script && (
           <>
-            <ScriptContent script={script} />
+            {/* 다른 지문으로 옮기면 새로 그려서, 쓰던 메모가 따라가지 않게 한다 */}
+            <ScriptContent key={script.id} script={script} />
             {/* PC에서는 오른쪽 칸에 있다 */}
             <div className="mt-6 lg:hidden">
               <FoundExpressionsLink

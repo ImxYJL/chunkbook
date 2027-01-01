@@ -1,4 +1,5 @@
 import type { Expression } from './expression';
+import type { Memo } from './memo';
 import type { Tag } from './tag';
 
 /** 이 지문의 표현. sentences는 이 지문에서 온 문장이고, 본문에서 찾아 표시한다. */
@@ -15,6 +16,7 @@ export type Script = {
   bodyMd: string;
   translationKo: string | null;
   expressions: ScriptExpression[];
+  memos: Memo[];
   createdAt: string;
   updatedAt: string;
 };

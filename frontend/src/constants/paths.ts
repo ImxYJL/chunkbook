@@ -33,6 +33,10 @@ export const API_ENDPOINT = {
     list: '/scripts',
     detail: (id: number) => `/scripts/${id}`,
   },
+  memo: {
+    list: '/memos',
+    detail: (id: number) => `/memos/${id}`,
+  },
   tag: '/tags',
   expression: {
     list: '/expressions',

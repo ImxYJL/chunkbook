@@ -1,6 +1,6 @@
 # ERD v1
 
-2026-12-22 확정, 2026-12-28에 `example.script_id`를, 2027-01-01에 `expression.importance`를 더했다. 실제 테이블은 `backend/src/main/resources/db/migration`의 SQL이 만든다. 구조를 바꿀 때는 새 마이그레이션 파일과 이 문서를 같이 고친다.
+2026-12-22 확정, 2026-12-28에 `example.script_id`를, 2027-01-01에 `expression.importance`와 `memo`를 더했다. 실제 테이블은 `backend/src/main/resources/db/migration`의 SQL이 만든다. 구조를 바꿀 때는 새 마이그레이션 파일과 이 문서를 같이 고친다.
 
 로그인 세션을 담는 `spring_session`, `spring_session_attributes`는 그림에 넣지 않았다. Spring Session이 혼자 쓰는 테이블이고 엔티티도 없다.
 
@@ -12,6 +12,7 @@ erDiagram
     script |o--o{ expression : "출처 (지문 삭제 시 SET NULL)"
     expression ||--o{ example : "예문 (CASCADE)"
     script |o--o{ example : "예문의 출처 (지문 삭제 시 SET NULL)"
+    script ||--o{ memo : "메모 (CASCADE)"
     expression |o--o{ review_log : "기록 (표현 삭제 시 SET NULL, 잔디 보존)"
     script ||--o{ script_tag : ""
     tag ||--o{ script_tag : ""
@@ -65,6 +66,15 @@ erDiagram
         timestamptz created_at "not null"
         timestamptz updated_at "not null"
     }
+    memo {
+        bigint id PK
+        bigint user_id FK "not null"
+        bigint script_id FK "not null, ON DELETE CASCADE"
+        text sentence_en "nullable, null이면 지문 전체에 단 메모"
+        text content_md "not null"
+        timestamptz created_at "not null"
+        timestamptz updated_at "not null"
+    }
     review_log {
         bigint id PK
         bigint user_id FK "not null"
@@ -97,7 +107,7 @@ erDiagram
 - `tag`: `unique(user_id, lower(trim(name)))`.
 - `review_log`: 인덱스 `(user_id, reviewed_at)` (잔디).
 - `expression`: 인덱스 `(user_id, next_review_at)` (오늘의 카드).
-- FK 인덱스: `script(user_id)`, `expression(script_id)`, `example(expression_id)`, `example(script_id)`, `review_log(expression_id)`. Postgres는 FK 컬럼에 인덱스를 자동으로 만들지 않아서, 목록 조회와 삭제에 쓰는 것만 넣었다.
+- FK 인덱스: `script(user_id)`, `expression(script_id)`, `example(expression_id)`, `example(script_id)`, `memo(script_id)`, `review_log(expression_id)`. Postgres는 FK 컬럼에 인덱스를 자동으로 만들지 않아서, 목록 조회와 삭제에 쓰는 것만 넣었다.
 
 ## 서비스 규칙 (DB가 아니라 코드에서)
 - 빈 문자열은 null로 바꿔서 저장.

@@ -126,6 +126,8 @@ export const useDeleteScript = () => {
 
 본문에서 찾은 표현에 뜻을 적는 화면(`FoundExpressions`)은 뒤의 둘을 지킨다. 뜻을 열 개 넘게 적다가 잘못 나갈 수 있어서다. 이미 있는 글을 고치는 화면이 아니라서 첫째는 필요 없다.
 
+지문에 다는 메모(`useDraftMemo`)도 뒤의 둘을 지킨다. 쓰면서 본문의 표현을 눌러 볼 수 있어야 하므로, `useLeaveGuard`는 표현 패널을 여닫는 것처럼 같은 화면에 남는 이동은 막지 않는다.
+
 표현 폼은 칸이 몇 개뿐이라 나가기 전에 묻지 않는다. 나머지 둘은 똑같이 지킨다(`ExpressionView`, `ExpressionForm`).
 
 ## TypeScript

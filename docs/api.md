@@ -10,9 +10,12 @@
 | `GET /api/auth/me` | 지금 로그인한 유저 |
 | `GET /api/scripts` | 지문 목록 |
 | `POST /api/scripts` | 지문 만들기 |
-| `GET /api/scripts/{id}` | 지문 보기 (이 지문의 표현 포함) |
+| `GET /api/scripts/{id}` | 지문 보기 (이 지문의 표현과 메모 포함) |
 | `PUT /api/scripts/{id}` | 지문 수정 |
 | `DELETE /api/scripts/{id}` | 지문 삭제 |
+| `POST /api/memos` | 지문이나 문장에 메모 달기 |
+| `PUT /api/memos/{id}` | 메모 수정 |
+| `DELETE /api/memos/{id}` | 메모 삭제 |
 | `GET /api/tags` | 지문에 붙어 있는 태그 목록 |
 | `GET /api/expressions` | 단어장 목록 |
 | `POST /api/expressions` | 표현 저장 (이미 있으면 합치기) |
@@ -31,7 +34,7 @@
 - 요청과 응답은 JSON이고 필드 이름은 camelCase다.
 - 시간은 UTC ISO 8601 문자열이다. 예: `"2026-12-28T06:46:20Z"`. "오늘"과 "내일"은 한국 시간(Asia/Seoul)으로 계산한다.
 - 값이 없으면 필드를 빼지 않고 `null`로 준다.
-- 문자열은 앞뒤 공백을 지우고 저장한다. 빈 문자열은 `null`과 같다. 지문 본문과 비밀번호는 받은 그대로 쓴다.
+- 문자열은 앞뒤 공백을 지우고 저장한다. 빈 문자열은 `null`과 같다. 지문 본문, 메모 내용, 비밀번호는 받은 그대로 쓴다.
 - `PUT`은 화면의 수정 폼 전체를 보낸다. 빠진 필드는 `null`로 본다.
 - 내 것이 아닌 id를 URL이나 요청 본문에 넣으면 `404`다. 목록을 거르는 쿼리에 넣으면 결과가 비어 있을 뿐이다.
 
@@ -48,7 +51,8 @@
 | `bodyMd`, `translationKo` | 50,000자 |
 | `tags` | 10개, 하나에 50자 |
 | `textEn`, `meaningKo` | 500자 |
-| `sourceEn`, `sourceKo`, `examples[].en`, `examples[].ko` | 2,000자 |
+| `contentMd` | 5,000자 |
+| `sourceEn`, `sourceKo`, `examples[].en`, `examples[].ko`, `sentenceEn` | 2,000자 |
 | `examples` | 20개 |
 | `checkCount` | 999 |
 | `expressionIds`, `scriptIds`, 한 번에 저장하는 `expressions` | 100개 |
@@ -189,6 +193,13 @@
       "sentences": ["I kept **putting it off** because work was crazy."]
     }
   ],
+  "memos": [
+    {
+      "id": 3,
+      "sentenceEn": "I kept putting it off because work was crazy.",
+      "contentMd": "**kept ~ing**: 그만두지 않고 계속 ~했다"
+    }
+  ],
   "createdAt": "2026-12-28T06:46:20Z",
   "updatedAt": "2026-12-28T06:46:20Z"
 }
@@ -197,12 +208,52 @@
 - **이 지문의 표현**은 출처 문장이나 예문이 이 지문에서 온 표현이다. `expressions`, 목록의 `expressionCount`, 단어장의 `scriptId`, 플래시카드의 `scriptIds`가 모두 이 기준을 쓴다.
 - `expressions`는 표현을 저장한 순서다. `sentences`는 그 표현의 문장 중에서 이 지문에서 온 것들이다.
 - 프론트는 `sentences`에서 `**`로 감싼 부분을 본문에서 찾아 표시한다. `**`가 없으면 문장 전체를 표시한다. 본문과 비교할 때는 `**`, `==` 같은 기호를 빼고, 줄바꿈과 이어진 공백은 한 칸으로 본다. 본문을 고쳐서 문장을 찾을 수 없으면 표시하지 않고 표현 목록에만 보여 준다. 글자 위치는 저장하지 않는다.
+- `memos`는 메모를 단 순서다. `sentenceEn`이 `null`이면 지문 전체에 단 메모다. 프론트는 `sentenceEn`을 본문에서 찾아 그 문단 아래에 보여 준다. 비교하는 방법은 위와 같고, 찾을 수 없으면 지문 맨 아래에 문장과 함께 보여 준다.
 - `tags`와 목록의 `tagNames`는 먼저 만든 태그부터 준다. 적은 순서는 저장하지 않는다.
 - 부를 때마다 "최근 본 시간"이 바뀐다. `updatedAt`은 그대로다.
 
 ### `DELETE /api/scripts/{id}` → 204
 
-이 지문의 표현과 예문은 지워지지 않고 지문 연결만 끊긴다.
+이 지문의 표현과 예문은 지워지지 않고 지문 연결만 끊긴다. 메모는 같이 지워진다.
+
+## 메모
+
+지문이나 지문의 한 문장에 다는 설명이다. 표현과 달리 카드나 단어장에 나오지 않는다. 메모만 부르는 API는 없고 지문을 열 때 같이 온다.
+
+### `POST /api/memos` → 201
+
+```json
+{
+  "scriptId": 5,
+  "sentenceEn": "I kept putting it off because work was crazy.",
+  "contentMd": "**kept ~ing**: 그만두지 않고 계속 ~했다"
+}
+```
+
+- `scriptId`와 `contentMd`는 필수다.
+- `sentenceEn`은 메모를 달 문장이고, `**` 같은 기호는 빼고 보낸다. 비우면 지문 전체에 단 메모다. 줄바꿈과 이어진 공백은 한 칸으로 바꾼다.
+- 본문에 정말 있는 문장인지는 확인하지 않는다. 지금 있어도 나중에 본문을 고치면 없어질 수 있다.
+- `contentMd`는 마크다운이다. 목록은 줄 앞의 공백으로 깊이를 정하므로 받은 그대로 저장한다.
+
+응답은 지문의 `memos`에 들어가는 모양이다.
+
+```json
+{
+  "id": 3,
+  "sentenceEn": "I kept putting it off because work was crazy.",
+  "contentMd": "**kept ~ing**: 그만두지 않고 계속 ~했다"
+}
+```
+
+### `PUT /api/memos/{id}` → 200
+
+```json
+{ "contentMd": "**kept ~ing**: 그만두지 않고 계속 ~했다" }
+```
+
+내용만 고친다. 단 문장은 바꿀 수 없다. 응답은 `POST`와 같다.
+
+### `DELETE /api/memos/{id}` → 204
 
 ## 태그
 

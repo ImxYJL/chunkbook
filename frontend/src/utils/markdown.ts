@@ -12,6 +12,8 @@ export type TextBlock = {
   isHeading: boolean;
   /** 목록에서 글 앞에 붙는 점이나 번호. 목록이 아니면 null. */
   bullet: string | null;
+  /** 몇 겹의 목록 안에 있는지. 목록이 아니면 0. */
+  depth: number;
   segments: TextSegment[];
 };
 
@@ -82,17 +84,19 @@ export const parseMarkdown = (markdown: string): TextBlock[] => {
     return token.tokens.flatMap((inner) => toSegments(inner, innerMarks));
   };
 
-  const toBlocks = (token: Tokens.Generic): TextBlock[] => {
+  const toBlocks = (token: Tokens.Generic, depth: number): TextBlock[] => {
     switch (token.type) {
       case 'space':
       case 'hr':
         return [];
       case 'blockquote':
-        return token.tokens?.flatMap(toBlocks) ?? [];
+        return token.tokens?.flatMap((inner) => toBlocks(inner, depth)) ?? [];
       case 'list': {
         const { items, ordered, start } = token as Tokens.List;
         return items.flatMap((item, index) => {
-          const [first, ...rest] = item.tokens.flatMap(toBlocks);
+          const [first, ...rest] = item.tokens.flatMap((inner) =>
+            toBlocks(inner, depth + 1),
+          );
           if (!first) return [];
           return [
             { ...first, bullet: ordered ? `${Number(start) + index}.` : '•' },
@@ -105,6 +109,7 @@ export const parseMarkdown = (markdown: string): TextBlock[] => {
           {
             isHeading: token.type === 'heading',
             bullet: null,
+            depth,
             segments: toSegments(token, NO_MARKS),
           },
         ];
@@ -113,9 +118,19 @@ export const parseMarkdown = (markdown: string): TextBlock[] => {
 
   return marked
     .lexer(markdown)
-    .flatMap(toBlocks)
+    .flatMap((token) => toBlocks(token, 0))
     .filter((block) => getPlainText(block).trim() !== '');
 };
+
+const STARTS_WITH_LIST = /^\s*([-*+]|\d+[.)])\s/;
+
+/** 메모 하나는 목록의 점 하나다. 점 없이 적었으면 앞에 점을 붙이고, 나머지 줄은 그 점 안에 넣는다. */
+export const parseMemo = (contentMd: string) =>
+  parseMarkdown(
+    STARTS_WITH_LIST.test(contentMd)
+      ? contentMd
+      : `- ${contentMd.trim().replaceAll('\n', '\n  ')}`,
+  );
 
 /**
  * 저장한 문장을 볼드가 바뀌는 곳마다 조각낸다. 문장에는 **만 쓰기로 했으니

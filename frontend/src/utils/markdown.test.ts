@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { getPlainText, parseMarkdown, parseSentence } from './markdown';
+import {
+  getPlainText,
+  parseMarkdown,
+  parseMemo,
+  parseSentence,
+  type TextBlock,
+} from './markdown';
 
 /** 읽기 쉽게 볼드는 [b]로, 형광펜은 번호를 붙여 [h0]으로 적는다. */
 const render = (markdown: string) =>
@@ -17,6 +23,13 @@ const render = (markdown: string) =>
 
 /** 볼드와 상관없이 보이는 글자만. */
 const renderText = (markdown: string) => parseMarkdown(markdown).map(getPlainText);
+
+/** 목록의 깊이만큼 들여 쓰고 점이나 번호를 붙인다. */
+const renderList = (blocks: TextBlock[]) =>
+  blocks.map(
+    (block) =>
+      `${'  '.repeat(block.depth)}${block.bullet ?? ' '} ${getPlainText(block)}`,
+  );
 
 // 기대값은 docs/test-checklist.md의 "본문 표시" 표에 있다.
 describe('parseMarkdown', () => {
@@ -125,6 +138,19 @@ describe('parseMarkdown', () => {
     ]);
   });
 
+  test('목록 안에 있는 글은 몇 겹 안에 있는지 안다', () => {
+    expect(renderList(parseMarkdown('One.\n\n- Two.\n\n  Three.'))).toEqual([
+      '  One.',
+      '  • Two.',
+      '    Three.',
+    ]);
+    expect(renderList(parseMarkdown('- One.\n  - Two.\n- Three.'))).toEqual([
+      '  • One.',
+      '    • Two.',
+      '  • Three.',
+    ]);
+  });
+
   test('인용은 보통 문단이다', () => {
     expect(render('> Keep it **casual**.')).toEqual(['Keep it |[b]casual|.']);
     expect(render('> One.\n>\n> Two.')).toEqual(['One.', 'Two.']);
@@ -148,6 +174,31 @@ describe('parseMarkdown', () => {
     expect(renderText('<laughs> no way')).toEqual(['<laughs> no way']);
     expect(renderText('| a | b |')).toEqual(['| a | b |']);
     expect(renderText('[1]: https://a.b')).toEqual(['[1]: https://a.b']);
+  });
+});
+
+// 기대값은 docs/test-checklist.md의 "메모 보여 주기" 표에 있다.
+describe('parseMemo', () => {
+  test('점을 적지 않아도 점이 붙고, 적었으면 그대로 둔다', () => {
+    expect(renderList(parseMemo('**kept ~ing**: 계속 ~했다'))).toEqual([
+      '  • kept ~ing: 계속 ~했다',
+    ]);
+    expect(renderList(parseMemo('- 하나\n- 둘'))).toEqual(['  • 하나', '  • 둘']);
+    expect(renderList(parseMemo('1. 하나\n2. 둘'))).toEqual([
+      '  1. 하나',
+      '  2. 둘',
+    ]);
+  });
+
+  test('점 없이 시작하고 아래에 점을 적으면 안쪽 점이 된다', () => {
+    expect(renderList(parseMemo('kept ~ing\n- 계속 ~했다'))).toEqual([
+      '  • kept ~ing',
+      '    • 계속 ~했다',
+    ]);
+  });
+
+  test('줄만 바꾸면 한 점 안에서 줄이 바뀐다', () => {
+    expect(renderList(parseMemo('하나\n둘'))).toEqual(['  • 하나\n둘']);
   });
 });
 

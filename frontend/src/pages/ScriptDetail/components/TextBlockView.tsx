@@ -12,25 +12,30 @@ const MARKERS = [
 
 type TextBlockViewProps = HTMLAttributes<HTMLElement> & {
   block: MarkedBlock;
+  /** 버튼 안에는 문단 태그를 넣을 수 없어서, 그때는 span으로 그린다. */
+  as?: 'span';
 };
 
 /** 문단 하나. 볼드와 형광펜을 입히고, 저장한 표현은 누를 수 있게 보여 준다. */
 export const TextBlockView = ({
   block,
+  as,
   className,
   ...props
 }: TextBlockViewProps) => {
-  const Tag = block.isHeading ? 'h2' : 'p';
+  const Tag = as ?? (block.isHeading ? 'h2' : 'p');
 
   return (
     <Tag
       data-bullet={block.bullet}
+      // 목록 안의 목록은 한 겹마다 더 들여 쓴다
+      style={{ marginLeft: `${Math.max(block.depth - 1, 0) * 1.5}em` }}
       className={cn(
         'text-[17px] leading-[1.95] whitespace-pre-line lg:text-lg lg:leading-loose',
         block.isHeading && 'font-bold',
         // 점이나 번호를 글과 따로 그려야 고른 글자에 섞이지 않는다
-        block.bullet &&
-          'relative pl-6.5 before:absolute before:left-0 before:content-[attr(data-bullet)]',
+        block.depth > 0 &&
+          'relative pl-[1.5em] before:absolute before:left-0 before:content-[attr(data-bullet)]',
         className,
       )}
       {...props}

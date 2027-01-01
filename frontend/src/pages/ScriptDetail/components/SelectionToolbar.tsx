@@ -1,18 +1,18 @@
 import { type MouseEvent, type RefObject, useEffect, useRef } from 'react';
 import { type TextSelection, useTextSelection } from '../hooks/useTextSelection';
 
-export type PickKind = 'expression' | 'sentence';
+export type PickKind = 'expression' | 'sentence' | 'memo';
 
 /** 버튼을 누르는 순간 고른 글자가 풀리지 않게 한다. */
 const keepSelection = (event: MouseEvent) => event.preventDefault();
 
 type SelectionToolbarProps = {
-  /** 본문. 여기에서 고른 글자만 저장할 수 있다. */
+  /** 본문. 여기에서 고른 글자에만 나온다. */
   containerRef: RefObject<HTMLElement | null>;
   onPick: (kind: PickKind, selection: TextSelection) => void;
 };
 
-/** 본문에서 글자를 고르면 바로 아래에 나오는 저장 버튼. */
+/** 본문에서 글자를 고르면 바로 아래에 나오는 버튼. */
 export const SelectionToolbar = ({
   containerRef,
   onPick,
@@ -57,6 +57,14 @@ export const SelectionToolbar = ({
           className="min-h-11 px-4"
         >
           <span className="bg-marker-yellow py-1">문장 저장</span>
+        </button>
+        <button
+          type="button"
+          onMouseDown={keepSelection}
+          onClick={() => handlePick('memo')}
+          className="min-h-11 px-4"
+        >
+          메모
         </button>
       </div>
     </div>

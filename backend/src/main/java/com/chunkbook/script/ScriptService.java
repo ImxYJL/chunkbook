@@ -11,6 +11,7 @@ import com.chunkbook.common.ApiException;
 import com.chunkbook.common.ErrorCode;
 import com.chunkbook.common.PageResponse;
 import com.chunkbook.expression.ExpressionRepository;
+import com.chunkbook.memo.MemoRepository;
 import com.chunkbook.tag.TagService;
 import com.chunkbook.user.User;
 import com.chunkbook.user.UserRepository;
@@ -23,6 +24,7 @@ public class ScriptService {
 
 	private final ScriptRepository scriptRepository;
 	private final ExpressionRepository expressionRepository;
+	private final MemoRepository memoRepository;
 	private final UserRepository userRepository;
 	private final TagService tagService;
 
@@ -41,7 +43,7 @@ public class ScriptService {
 		script.changeTags(tagService.findOrCreateTags(user, request.tags()));
 
 		scriptRepository.save(script);
-		return ScriptResponse.from(script, List.of());
+		return ScriptResponse.from(script, List.of(), List.of());
 	}
 
 	/** 지문을 연다. 최근 본 시간도 같이 남긴다. */
@@ -49,7 +51,7 @@ public class ScriptService {
 	public ScriptResponse getScript(Long userId, Long scriptId) {
 		Script script = findMyScript(userId, scriptId);
 		scriptRepository.updateLastViewedAt(scriptId, Instant.now());
-		return ScriptResponse.from(script, expressionRepository.findByScript(userId, scriptId));
+		return toResponse(script, userId);
 	}
 
 	@Transactional
@@ -61,13 +63,22 @@ public class ScriptService {
 
 		// updatedAt은 DB에 저장할 때 바뀐다. 응답에 바뀐 시간을 담으려고 지금 저장한다.
 		scriptRepository.flush();
-		return ScriptResponse.from(script, expressionRepository.findByScript(userId, scriptId));
+		return toResponse(script, userId);
 	}
 
-	/** 이 지문에서 저장한 표현과 예문은 남고 연결만 끊긴다. DB의 on delete set null이 한다. */
+	/**
+	 * 이 지문에서 저장한 표현과 예문은 남고 연결만 끊긴다. 메모는 같이 지워진다.
+	 * 둘 다 DB가 한다(on delete set null, on delete cascade).
+	 */
 	@Transactional
 	public void deleteScript(Long userId, Long scriptId) {
 		scriptRepository.delete(findMyScript(userId, scriptId));
+	}
+
+	private ScriptResponse toResponse(Script script, Long userId) {
+		return ScriptResponse.from(script,
+				expressionRepository.findByScript(userId, script.getId()),
+				memoRepository.findByScriptIdAndUserIdOrderById(script.getId(), userId));
 	}
 
 	/** 남의 지문이면 없는 지문과 똑같이 404로 답한다. */

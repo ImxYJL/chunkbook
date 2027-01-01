@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { LeaveDialog } from '@/components/common/LeaveDialog';
@@ -111,8 +111,8 @@ export const FoundExpressionForm = ({ script }: FoundExpressionFormProps) => {
     <main className="mx-auto max-w-[960px] px-6 pb-16 lg:px-10 lg:pt-7">
       <fieldset disabled={isSaving || isSaved} className="contents">
         <header className="sticky top-0 z-1 -mx-[11px] flex h-14 items-center justify-between bg-background">
-          <Button variant="icon" aria-label="닫기" onClick={goBack}>
-            <X className="size-[22px]" />
+          <Button variant="icon" aria-label="뒤로" onClick={goBack}>
+            <ChevronLeft className="size-[22px]" />
           </Button>
           <Button
             variant="text"

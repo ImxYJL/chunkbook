@@ -91,6 +91,14 @@ public abstract class ApiTest {
 		return (int) read(saved, "$.expression.id");
 	}
 
+	/**
+	 * 순서를 보는 테스트에 쓰는 긴 글. 순서를 정해 주지 않으면 DB는 고친 줄을 맨 뒤에 둘 때가 있는데,
+	 * 짧은 글 몇 개로는 그런 일이 생기지 않아서 order by를 빠뜨려도 통과한다.
+	 */
+	protected static String longTextOf(String letter) {
+		return letter.repeat(1_900);
+	}
+
 	/** 요청 두 개를 동시에 보내고 상태 코드를 모아서 준다. */
 	protected List<Integer> sendAtOnce(Callable<ResponseSpec> first, Callable<ResponseSpec> second) throws Exception {
 		CountDownLatch start = new CountDownLatch(1);

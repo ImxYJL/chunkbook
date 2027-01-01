@@ -73,21 +73,20 @@ class MemoApiTest extends ApiTest {
 		assertThat(readStrings(script, "$.memos[*].sentenceEn")).containsExactly(SENTENCE, SENTENCE, "So yeah.");
 	}
 
-	/** 순서를 정해 주지 않으면 DB는 고친 줄을 맨 뒤에 둘 때가 있다. 짧은 메모로는 그런 일이 생기지 않아서 길게 쓴다. */
 	@Test
 	@DisplayName("메모를 고쳐도 지문을 열면 단 순서대로 온다")
 	void orderAfterUpdate() {
 		TestBrowser browser = signup("me@example.com");
 		int scriptId = createScript(browser, "피아노");
-		int first = createMemoOf(browser, scriptId, SENTENCE, "a".repeat(1_900));
+		int first = createMemoOf(browser, scriptId, SENTENCE, longTextOf("a"));
 		for (String letter : List.of("b", "c", "d")) {
-			createMemoOf(browser, scriptId, SENTENCE, letter.repeat(1_900));
+			createMemoOf(browser, scriptId, SENTENCE, longTextOf(letter));
 		}
 
-		updateMemo(browser, first, "e".repeat(1_900)).expectStatus().isOk();
+		updateMemo(browser, first, longTextOf("e")).expectStatus().isOk();
 
-		assertThat(contentsOf(openScript(browser, scriptId))).extracting(content -> content.substring(0, 1))
-				.containsExactly("e", "b", "c", "d");
+		assertThat(contentsOf(openScript(browser, scriptId)))
+				.containsExactly(longTextOf("e"), longTextOf("b"), longTextOf("c"), longTextOf("d"));
 	}
 
 	@Test
